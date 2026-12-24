@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
@@ -45,8 +46,11 @@ export default function SignupPage() {
 
   if (checkEmail) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-white px-6 text-center">
-        <p className="max-w-sm text-black">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-black px-6 text-center">
+        <div className="mb-6 w-fit rounded-xl bg-white p-2">
+          <Image src="/logo.png" alt="EHP Athlete" width={48} height={48} />
+        </div>
+        <p className="max-w-sm text-white">
           Check your email ({email}) for a confirmation link, then log in.
         </p>
       </div>
@@ -54,14 +58,21 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-white px-6">
-      <div className="w-full max-w-sm">
-        <h1 className="mb-1 text-2xl font-bold text-black">
-          Create your account
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-black px-6">
+      <div
+        className="pointer-events-none absolute left-1/2 top-0 h-[400px] w-[400px] -translate-x-1/2 rounded-full bg-[#00AEEF] opacity-20 blur-[120px]"
+      />
+
+      <div className="relative w-full max-w-sm rounded-2xl border border-zinc-800 bg-zinc-950 p-8 shadow-2xl">
+        <div className="mb-6 w-fit rounded-xl bg-white p-2">
+          <Image src="/logo.png" alt="EHP Athlete" width={48} height={48} />
+        </div>
+        <h1 className="font-display mb-1 text-3xl tracking-wide text-white">
+          CREATE YOUR ACCOUNT
         </h1>
-        <p className="mb-6 text-sm text-zinc-500">
+        <p className="mb-6 text-sm text-zinc-400">
           Already have one?{" "}
-          <Link href="/login" className="text-[#00AEEF] font-medium">
+          <Link href="/login" className="font-medium text-[#00AEEF]">
             Log in
           </Link>
         </p>
@@ -73,7 +84,7 @@ export default function SignupPage() {
             required
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="rounded-md border border-zinc-300 px-4 py-2 text-black outline-none focus:border-[#00AEEF]"
+            className="rounded-md border border-zinc-700 bg-black px-4 py-2 text-white outline-none placeholder:text-zinc-500 focus:border-[#00AEEF]"
           />
           <input
             type="email"
@@ -81,7 +92,7 @@ export default function SignupPage() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="rounded-md border border-zinc-300 px-4 py-2 text-black outline-none focus:border-[#00AEEF]"
+            className="rounded-md border border-zinc-700 bg-black px-4 py-2 text-white outline-none placeholder:text-zinc-500 focus:border-[#00AEEF]"
           />
           <input
             type="password"
@@ -90,15 +101,15 @@ export default function SignupPage() {
             minLength={6}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="rounded-md border border-zinc-300 px-4 py-2 text-black outline-none focus:border-[#00AEEF]"
+            className="rounded-md border border-zinc-700 bg-black px-4 py-2 text-white outline-none placeholder:text-zinc-500 focus:border-[#00AEEF]"
           />
 
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p className="text-sm text-red-400">{error}</p>}
 
           <button
             type="submit"
             disabled={loading}
-            className="mt-2 rounded-md bg-black py-2 font-semibold text-white disabled:opacity-50"
+            className="mt-2 rounded-md bg-[#00AEEF] py-2 font-semibold text-black transition hover:brightness-110 disabled:opacity-50"
           >
             {loading ? "Creating account..." : "Sign up"}
           </button>

@@ -19,8 +19,8 @@ const bebasNeue = Bebas_Neue({
 });
 
 export const metadata: Metadata = {
-  title: "EHP Athlete",
-  description: "EHP Athlete coaching platform",
+  title: "EHP | Engineering High Performance",
+  description: "Engineering High Performance coaching platform",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

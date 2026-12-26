@@ -34,7 +34,7 @@ export async function assignWorkout(formData: FormData) {
         .from("programs")
         .upsert(
           { coach_id: user.id, track: group.id, name: group.name },
-          { onConflict: "coach_id,track" }
+          { onConflict: "track" }
         )
         .select("id")
         .single()

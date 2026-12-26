@@ -22,7 +22,7 @@ type LiftVideo = {
   workout_exercises: { name: string; workouts: { title: string } };
 };
 
-export default async function CoachView({ userId }: { userId: string }) {
+export default async function CoachView() {
   const supabase = await createClient();
 
   const { data: athletes } = await supabase
@@ -54,8 +54,7 @@ export default async function CoachView({ userId }: { userId: string }) {
 
   const { data: workouts } = await supabase
     .from("workouts")
-    .select("id, title, workout_date, programs!inner(name, athlete_id, coach_id)")
-    .eq("programs.coach_id", userId)
+    .select("id, title, workout_date, programs!inner(name, athlete_id)")
     .gte("workout_date", today)
     .order("workout_date")
     .limit(100)
@@ -63,15 +62,13 @@ export default async function CoachView({ userId }: { userId: string }) {
 
   const { count: workoutCount } = await supabase
     .from("workouts")
-    .select("id, programs!inner(coach_id)", { count: "exact", head: true })
-    .eq("programs.coach_id", userId);
+    .select("id", { count: "exact", head: true });
 
   const { data: videos } = await supabase
     .from("lift_videos")
     .select(
-      "id, storage_path, coach_feedback, created_at, athlete_id, workout_exercises!inner(name, workouts!inner(title, programs!inner(coach_id)))"
+      "id, storage_path, coach_feedback, created_at, athlete_id, workout_exercises!inner(name, workouts!inner(title))"
     )
-    .eq("workout_exercises.workouts.programs.coach_id", userId)
     .order("created_at", { ascending: false })
     .overrideTypes<LiftVideo[], { merge: false }>();
 

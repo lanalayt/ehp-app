@@ -25,7 +25,7 @@ export default async function DashboardPage({
     .single();
 
   if (profile?.role === "coach") {
-    return <CoachView userId={user.id} />;
+    return <CoachView />;
   }
 
   return <AthleteView userId={user.id} date={(await searchParams).date} />;

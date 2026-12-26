@@ -18,7 +18,7 @@ grant update (full_name) on public.profiles to authenticated;
 -- Single-use referral codes that unlock 1V1 coaching.
 create table if not exists public.coaching_codes (
   code text primary key,
-  coach_id uuid not null references public.profiles(id) on delete cascade,
+  coach_id uuid references public.profiles(id) on delete set null,
   created_at timestamptz not null default now(),
   used_by uuid references public.profiles(id) on delete set null,
   used_at timestamptz
@@ -26,11 +26,11 @@ create table if not exists public.coaching_codes (
 
 alter table public.coaching_codes enable row level security;
 
-drop policy if exists "Coaches manage their own codes" on public.coaching_codes;
-create policy "Coaches manage their own codes"
+drop policy if exists "Coaches manage codes" on public.coaching_codes;
+create policy "Coaches manage codes"
   on public.coaching_codes for all
-  using (coach_id = auth.uid() and public.is_coach())
-  with check (coach_id = auth.uid() and public.is_coach());
+  using (public.is_coach())
+  with check (public.is_coach());
 
 grant select, insert, delete on public.coaching_codes to authenticated;
 
@@ -121,8 +121,13 @@ alter table public.programs add column if not exists track text;
 alter table public.programs drop constraint if exists programs_target_check;
 alter table public.programs add constraint programs_target_check
   check ((athlete_id is null) <> (track is null) and track in ('train', 'built'));
-create unique index if not exists programs_one_per_coach_and_track
-  on public.programs (coach_id, track);
+create unique index if not exists programs_one_per_track on public.programs (track);
+
+-- Deleting a coach's account must not delete the programs with it.
+alter table public.programs alter column coach_id drop not null;
+alter table public.programs drop constraint if exists programs_coach_id_fkey;
+alter table public.programs add constraint programs_coach_id_fkey
+  foreign key (coach_id) references public.profiles(id) on delete set null;
 
 create or replace function public.my_training_program()
 returns text
@@ -134,13 +139,53 @@ as $$
   select training_program from public.profiles where id = auth.uid();
 $$;
 
--- Only real coaches may create programs. Without this, any signed-in user could
--- publish workouts to everyone on TRAIN or BUILT.
+-- There is one shared admin: every coach account manages the same programs,
+-- workouts, videos and codes. Checking is_coach() also stops any other signed-in
+-- user from publishing workouts to everyone on TRAIN or BUILT.
 drop policy if exists "Coaches manage their own programs" on public.programs;
-create policy "Coaches manage their own programs"
+drop policy if exists "Coaches manage programs" on public.programs;
+create policy "Coaches manage programs"
   on public.programs for all
-  using (coach_id = auth.uid() and public.is_coach())
-  with check (coach_id = auth.uid() and public.is_coach());
+  using (public.is_coach())
+  with check (public.is_coach());
+
+drop policy if exists "Coaches manage workouts in their programs" on public.workouts;
+drop policy if exists "Coaches manage workouts" on public.workouts;
+create policy "Coaches manage workouts"
+  on public.workouts for all
+  using (public.is_coach())
+  with check (public.is_coach());
+
+drop policy if exists "Coaches manage exercises in their programs" on public.workout_exercises;
+drop policy if exists "Coaches manage exercises" on public.workout_exercises;
+create policy "Coaches manage exercises"
+  on public.workout_exercises for all
+  using (public.is_coach())
+  with check (public.is_coach());
+
+drop policy if exists "Coaches view their athletes' set logs" on public.set_logs;
+drop policy if exists "Coaches view set logs" on public.set_logs;
+create policy "Coaches view set logs"
+  on public.set_logs for select
+  using (public.is_coach());
+
+drop policy if exists "Coaches view their athletes' videos" on public.lift_videos;
+drop policy if exists "Coaches view videos" on public.lift_videos;
+create policy "Coaches view videos"
+  on public.lift_videos for select
+  using (public.is_coach());
+
+drop policy if exists "Coaches can leave feedback on their athletes' videos" on public.lift_videos;
+drop policy if exists "Coaches can leave feedback on videos" on public.lift_videos;
+create policy "Coaches can leave feedback on videos"
+  on public.lift_videos for update
+  using (public.is_coach());
+
+drop policy if exists "Coaches view videos of their own athletes" on storage.objects;
+drop policy if exists "Coaches view video files" on storage.objects;
+create policy "Coaches view video files"
+  on storage.objects for select
+  using (bucket_id = 'lift-videos' and public.is_coach());
 
 -- 3. Athletes see every workout on the group program they are on, past and future.
 drop policy if exists "Athletes view their group program" on public.programs;
@@ -164,25 +209,7 @@ create policy "Athletes view exercises in their group workouts"
     where w.id = workout_id and p.track = public.my_training_program()
   ));
 
--- 4. Coaches can play lift videos uploaded for a group workout.
-drop policy if exists "Coaches view videos for their group workouts" on storage.objects;
-create policy "Coaches view videos for their group workouts"
-  on storage.objects for select
-  using (
-    bucket_id = 'lift-videos'
-    and exists (
-      select 1 from public.lift_videos v
-      join public.workout_exercises we on we.id = v.workout_exercise_id
-      join public.workouts w on w.id = we.workout_id
-      join public.programs p on p.id = w.program_id
-      where v.storage_path = storage.objects.name
-        and v.athlete_id::text = (storage.foldername(storage.objects.name))[1]
-        and p.coach_id = auth.uid()
-        and p.track is not null
-    )
-  );
-
--- 5. Saves an uploaded spreadsheet in one go: either everything is saved or nothing.
+-- 4. Saves an uploaded spreadsheet in one go: either everything is saved or nothing.
 -- items: [{"date", "title", "exercises": [{"name", "sets", "reps", "weight"}]}]
 -- A date that already has a workout is replaced, unless an athlete has already
 -- logged sets or uploaded a video for it. Those dates are kept and returned.
@@ -209,8 +236,7 @@ begin
   end if;
 
   select id into target_program from public.programs
-    where coach_id = auth.uid()
-      and (track = target_track or athlete_id = target_athlete)
+    where track = target_track or athlete_id = target_athlete
     order by created_at limit 1;
 
   if target_program is null then
@@ -223,8 +249,7 @@ begin
     from public.workouts w
     join public.programs p on p.id = w.program_id
     join public.workout_exercises we on we.workout_id = w.id
-    where p.coach_id = auth.uid()
-      and (p.track = target_track or p.athlete_id = target_athlete)
+    where (p.track = target_track or p.athlete_id = target_athlete)
       and w.workout_date in (select (i ->> 'date')::date from jsonb_array_elements(items) i)
       and (
         exists (select 1 from public.set_logs l where l.workout_exercise_id = we.id)
@@ -234,7 +259,6 @@ begin
   delete from public.workouts w
     using public.programs p
     where p.id = w.program_id
-      and p.coach_id = auth.uid()
       and (p.track = target_track or p.athlete_id = target_athlete)
       and w.workout_date in (select (i ->> 'date')::date from jsonb_array_elements(items) i)
       and w.workout_date <> all (kept);

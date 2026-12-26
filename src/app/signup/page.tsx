@@ -12,6 +12,7 @@ export default function SignupPage() {
   const supabase = createClient();
 
   const [program, setProgram] = useState("");
+  const [code, setCode] = useState("");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -24,10 +25,32 @@ export default function SignupPage() {
     setError(null);
     setLoading(true);
 
+    if (program === "one_on_one") {
+      const { data: valid, error: codeError } = await supabase.rpc(
+        "check_coaching_code",
+        { input_code: code }
+      );
+      if (codeError || !valid) {
+        setLoading(false);
+        setError(
+          codeError
+            ? "Couldn't check your referral code. Please try again."
+            : "That referral code isn't valid or has already been used."
+        );
+        return;
+      }
+    }
+
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { full_name: fullName, training_program: program } },
+      options: {
+        data: {
+          full_name: fullName,
+          training_program: program,
+          ...(program === "one_on_one" && { coaching_code: code }),
+        },
+      },
     });
 
     setLoading(false);
@@ -77,7 +100,7 @@ export default function SignupPage() {
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="mb-2">
-            <ProgramPicker value={program} onChange={setProgram} />
+            <ProgramPicker value={program} onChange={setProgram} code={code} onCodeChange={setCode} />
           </div>
 
           <input

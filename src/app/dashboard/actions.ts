@@ -1,8 +1,15 @@
 "use server";
 
+import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { TRAINING_PROGRAMS } from "@/lib/training-programs";
+import type { ImportedWorkout } from "@/lib/parse-program";
+
+// "program:train" means everyone on TRAIN; anything else is one athlete's id.
+function groupProgram(assignTo: string) {
+  return TRAINING_PROGRAMS.find((p) => p.isGroup && assignTo === `program:${p.id}`);
+}
 
 export async function assignWorkout(formData: FormData) {
   const supabase = await createClient();
@@ -20,10 +27,7 @@ export async function assignWorkout(formData: FormData) {
   const exerciseReps = formData.getAll("exerciseReps") as string[];
   const exerciseWeights = formData.getAll("exerciseWeight") as string[];
 
-  // "program:train" goes to everyone on TRAIN; anything else is one athlete's id.
-  const group = TRAINING_PROGRAMS.find(
-    (p) => p.isGroup && assignTo === `program:${p.id}`
-  );
+  const group = groupProgram(assignTo);
 
   const { data: program, error: programError } = group
     ? await supabase
@@ -121,7 +125,10 @@ export async function submitFeedback(formData: FormData) {
   revalidatePath("/dashboard");
 }
 
-export async function changeProgram(programId: string): Promise<{ error: string | null }> {
+export async function changeProgram(
+  programId: string,
+  code: string
+): Promise<{ error: string | null }> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -132,12 +139,58 @@ export async function changeProgram(programId: string): Promise<{ error: string 
     return { error: "Choose a program first." };
   }
 
-  const { error } = await supabase
-    .from("profiles")
-    .update({ training_program: programId })
-    .eq("id", user.id);
+  const { data, error } = await supabase.rpc("set_training_program", {
+    program: programId,
+    input_code: code,
+  });
+  if (data === "invalid_code") {
+    return { error: "That referral code isn't valid or has already been used." };
+  }
   if (error) return { error: "Couldn't save your program. Please try again." };
 
   revalidatePath("/dashboard", "layout");
   return { error: null };
+}
+
+export async function createCoachingCode(): Promise<{ error: string | null }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "You've been logged out. Log in and try again." };
+
+  // No 0/O or 1/I/L, so codes are easy to read out and type.
+  const letters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const code = Array.from({ length: 8 }, () => letters[randomInt(letters.length)]).join("");
+
+  const { error } = await supabase
+    .from("coaching_codes")
+    .insert({ code, coach_id: user.id });
+  if (error) return { error: "Couldn't create a code. Please try again." };
+
+  revalidatePath("/dashboard");
+  return { error: null };
+}
+
+export async function importWorkouts(
+  assignTo: string,
+  workouts: ImportedWorkout[]
+): Promise<{ error: string } | { saved: number; kept: string[] }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "You've been logged out. Log in and try again." };
+
+  const group = groupProgram(assignTo);
+  const { data, error } = await supabase.rpc("import_workouts", {
+    target_track: group?.id ?? null,
+    target_athlete: group ? null : assignTo,
+    target_name: group?.name ?? "1V1",
+    items: workouts,
+  });
+  if (error) return { error: "Couldn't save these workouts, so nothing was added. Please try again." };
+
+  revalidatePath("/dashboard");
+  return data;
 }

@@ -4,9 +4,16 @@ import { TRAINING_PROGRAMS } from "@/lib/training-programs";
 export default function ProgramPicker({
   value,
   onChange,
+  code,
+  onCodeChange,
+  codeHint,
 }: {
   value: string;
   onChange: (id: string) => void;
+  code: string;
+  onCodeChange: (code: string) => void;
+  // Set when the code can be left blank, to explain when.
+  codeHint?: string;
 }) {
   return (
     <fieldset>
@@ -42,6 +49,21 @@ export default function ProgramPicker({
           </label>
         ))}
       </div>
+      {value === "one_on_one" && (
+        <label className="mt-4 flex flex-col gap-2 text-sm text-stone-300">
+          Referral code from your coach
+          <input
+            type="text"
+            required={!codeHint}
+            value={code}
+            onChange={(e) => onCodeChange(e.target.value)}
+            autoComplete="off"
+            autoCapitalize="characters"
+            className="rounded-md border border-stone-700 bg-black px-4 py-2 text-base uppercase tracking-wider text-cream outline-none focus:border-gold"
+          />
+          {codeHint && <span className="text-xs text-stone-500">{codeHint}</span>}
+        </label>
+      )}
     </fieldset>
   );
 }

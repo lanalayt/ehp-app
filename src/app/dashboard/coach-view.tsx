@@ -1,8 +1,26 @@
 import { createClient } from "@/lib/supabase/server";
 import { Users, Dumbbell, Video as VideoIcon } from "lucide-react";
 import AssignWorkoutForm from "./assign-workout-form";
+import CoachingCodes from "./coaching-codes";
 import FeedbackForm from "./feedback-form";
+import UploadProgramForm from "./upload-program-form";
+import { getToday } from "@/lib/today";
 import { trainingProgramName } from "@/lib/training-programs";
+
+type UpcomingWorkout = {
+  id: string;
+  title: string;
+  workout_date: string;
+  programs: { name: string; athlete_id: string | null };
+};
+
+type LiftVideo = {
+  id: string;
+  storage_path: string;
+  coach_feedback: string | null;
+  athlete_id: string;
+  workout_exercises: { name: string; workouts: { title: string } };
+};
 
 export default async function CoachView({ userId }: { userId: string }) {
   const supabase = await createClient();
@@ -32,43 +50,35 @@ export default async function CoachView({ userId }: { userId: string }) {
     training_program: choiceById.get(a.id) ?? null,
   }));
 
-  const { data: programs } = await supabase
-    .from("programs")
-    .select("id, athlete_id, name")
-    .eq("coach_id", userId);
+  const today = await getToday();
 
-  const programIds = (programs ?? []).map((p) => p.id);
+  const { data: workouts } = await supabase
+    .from("workouts")
+    .select("id, title, workout_date, programs!inner(name, athlete_id, coach_id)")
+    .eq("programs.coach_id", userId)
+    .gte("workout_date", today)
+    .order("workout_date")
+    .limit(100)
+    .overrideTypes<UpcomingWorkout[], { merge: false }>();
 
-  const { data: workouts } = programIds.length
-    ? await supabase
-        .from("workouts")
-        .select("id, title, workout_date, program_id")
-        .in("program_id", programIds)
-        .order("workout_date", { ascending: false })
-    : { data: [] };
+  const { count: workoutCount } = await supabase
+    .from("workouts")
+    .select("id, programs!inner(coach_id)", { count: "exact", head: true })
+    .eq("programs.coach_id", userId);
 
-  const workoutIds = (workouts ?? []).map((w) => w.id);
+  const { data: videos } = await supabase
+    .from("lift_videos")
+    .select(
+      "id, storage_path, coach_feedback, created_at, athlete_id, workout_exercises!inner(name, workouts!inner(title, programs!inner(coach_id)))"
+    )
+    .eq("workout_exercises.workouts.programs.coach_id", userId)
+    .order("created_at", { ascending: false })
+    .overrideTypes<LiftVideo[], { merge: false }>();
 
-  const { data: exercises } = workoutIds.length
-    ? await supabase
-        .from("workout_exercises")
-        .select("id, name, workout_id")
-        .in("workout_id", workoutIds)
-    : { data: [] };
-
-  const exerciseById = new Map((exercises ?? []).map((e) => [e.id, e]));
-  const workoutById = new Map((workouts ?? []).map((w) => [w.id, w]));
-  const programById = new Map((programs ?? []).map((p) => [p.id, p]));
-
-  const exerciseIds = (exercises ?? []).map((e) => e.id);
-
-  const { data: videos } = exerciseIds.length
-    ? await supabase
-        .from("lift_videos")
-        .select("id, storage_path, coach_feedback, created_at, workout_exercise_id, athlete_id")
-        .in("workout_exercise_id", exerciseIds)
-        .order("created_at", { ascending: false })
-    : { data: [] };
+  const { data: codes } = await supabase
+    .from("coaching_codes")
+    .select("code, used_by, used_at")
+    .order("created_at", { ascending: false });
 
   const videosWithUrls = await Promise.all(
     (videos ?? []).map(async (v) => {
@@ -83,7 +93,7 @@ export default async function CoachView({ userId }: { userId: string }) {
 
   const stats = [
     { icon: Users, label: "Athletes", value: (athletes ?? []).length },
-    { icon: Dumbbell, label: "Workouts assigned", value: (workouts ?? []).length },
+    { icon: Dumbbell, label: "Workouts assigned", value: workoutCount ?? 0 },
     { icon: VideoIcon, label: "Videos awaiting feedback", value: pendingFeedbackCount },
   ];
 
@@ -106,26 +116,36 @@ export default async function CoachView({ userId }: { userId: string }) {
         ))}
       </div>
 
+      <UploadProgramForm athletes={athleteOptions} />
+
       <AssignWorkoutForm athletes={athleteOptions} />
 
+      <CoachingCodes
+        codes={(codes ?? []).map((c) => ({
+          code: c.code,
+          used: c.used_at !== null,
+          usedBy: athleteNameById.get(c.used_by) ?? null,
+        }))}
+      />
+
       <div className="rounded-2xl border border-stone-800 bg-stone-900 p-5">
-        <h2 className="font-display text-xl tracking-wide text-cream">ASSIGNED WORKOUTS</h2>
+        <h2 className="font-display text-xl tracking-wide text-cream">UPCOMING WORKOUTS</h2>
         {(workouts ?? []).length === 0 && (
           <p className="mt-2 text-sm text-stone-400">
-            Nothing assigned yet — use the form above.
+            Nothing coming up. Upload a program or assign a workout above.
           </p>
         )}
-        <ul className="mt-3 flex flex-col divide-y divide-stone-800">
+        <ul className="mt-3 flex max-h-96 flex-col divide-y divide-stone-800 overflow-y-auto">
           {(workouts ?? []).map((w) => {
-            const program = programById.get(w.program_id);
+            const program = w.programs;
             return (
               <li key={w.id} className="flex items-center justify-between py-2 text-sm">
                 <span>
                   <span className="font-medium text-cream">{w.title}</span>{" "}
                   <span className="text-stone-400">
-                    — {program?.athlete_id
+                    — {program.athlete_id
                       ? athleteNameById.get(program.athlete_id) || "athlete"
-                      : program?.name}
+                      : program.name}
                   </span>
                 </span>
                 <span className="text-stone-500">{w.workout_date}</span>
@@ -142,16 +162,14 @@ export default async function CoachView({ userId }: { userId: string }) {
         )}
         <div className="mt-3 flex flex-col gap-5">
           {videosWithUrls.map((v) => {
-            const exercise = exerciseById.get(v.workout_exercise_id);
-            const workout = exercise ? workoutById.get(exercise.workout_id) : undefined;
+            const exercise = v.workout_exercises;
             return (
               <div key={v.id} className="border-t border-stone-800 pt-4 first:border-t-0 first:pt-0">
                 <p className="text-sm text-stone-300">
                   <span className="font-medium text-cream">
                     {athleteNameById.get(v.athlete_id) || "athlete"}
                   </span>{" "}
-                  — {exercise?.name}
-                  {workout ? ` (${workout.title})` : ""}
+                  — {exercise.name} ({exercise.workouts.title})
                 </p>
                 {v.url && (
                   <video controls className="mt-2 max-h-64 rounded-lg">

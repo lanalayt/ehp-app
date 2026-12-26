@@ -31,7 +31,7 @@ export const TRAINING_PROGRAMS: TrainingProgram[] = [
   {
     id: "one_on_one",
     name: "1V1 COACHING",
-    description: "Workouts your coach builds just for you.",
+    description: "Workouts your coach builds just for you. Needs a referral code.",
     isGroup: false,
   },
 ];

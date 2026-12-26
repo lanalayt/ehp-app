@@ -2,17 +2,8 @@
 
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { TRAINING_PROGRAMS } from "@/lib/training-programs";
 import { assignWorkout } from "./actions";
-
-type Athlete = {
-  id: string;
-  full_name: string | null;
-  training_program: string | null;
-};
-
-const inputClass =
-  "rounded-md border border-stone-700 bg-black px-3 py-2 text-sm text-cream outline-none placeholder:text-stone-600 focus:border-gold";
+import AssignToSelect, { inputClass, type Athlete } from "./assign-to-select";
 
 export default function AssignWorkoutForm({ athletes }: { athletes: Athlete[] }) {
   const [rows, setRows] = useState([0]);
@@ -32,24 +23,7 @@ export default function AssignWorkoutForm({ athletes }: { athletes: Athlete[] })
     >
       <h2 className="font-display text-xl tracking-wide text-cream">ASSIGN A WORKOUT</h2>
 
-      <select name="assignTo" aria-label="Assign to" required className={inputClass}>
-        <option value="">Assign to...</option>
-        <optgroup label="Whole program">
-          {TRAINING_PROGRAMS.filter((p) => p.isGroup).map((p) => (
-            <option key={p.id} value={`program:${p.id}`}>
-              Everyone on {p.name}
-            </option>
-          ))}
-        </optgroup>
-        <optgroup label="One athlete">
-          {athletes.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.full_name || a.id}
-              {a.training_program ? ` (${a.training_program})` : ""}
-            </option>
-          ))}
-        </optgroup>
-      </select>
+      <AssignToSelect athletes={athletes} />
 
       <input
         type="text"

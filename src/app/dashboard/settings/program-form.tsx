@@ -7,6 +7,7 @@ import { changeProgram } from "../actions";
 export default function ProgramForm({ current }: { current: string }) {
   const [saved, setSaved] = useState(current);
   const [selected, setSelected] = useState(current);
+  const [code, setCode] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -14,7 +15,7 @@ export default function ProgramForm({ current }: { current: string }) {
     e.preventDefault();
     setSaving(true);
     setMessage(null);
-    const { error } = await changeProgram(selected).catch(() => ({
+    const { error } = await changeProgram(selected, code).catch(() => ({
       error: "Couldn't save. Check your connection and try again.",
     }));
     setSaving(false);
@@ -34,6 +35,9 @@ export default function ProgramForm({ current }: { current: string }) {
           setSelected(id);
           setMessage(null);
         }}
+        code={code}
+        onCodeChange={setCode}
+        codeHint="Already used your code? Leave this blank."
       />
       <button
         type="submit"

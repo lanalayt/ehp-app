@@ -38,10 +38,8 @@ export default function Home() {
         <div className="relative flex flex-col items-center gap-6">
           <Image src="/logo.png" alt="Engineering High Performance" width={1618} height={433} className="h-auto w-full max-w-lg" sizes="(max-width: 560px) 100vw, 512px" priority />
 
-          <h1 className="font-display max-w-lg text-5xl leading-none tracking-wide text-cream sm:text-6xl">
-            TRAIN WITH A PLAN,
-            <br />
-            NOT A GUESS
+          <h1 className="font-display whitespace-nowrap text-3xl leading-none tracking-wide text-cream min-[380px]:text-4xl sm:text-6xl">
+            FAITH - FITNESS - FAMILY
           </h1>
 
           <p className="max-w-sm text-balance text-lg text-stone-400">

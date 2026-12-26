@@ -76,14 +76,14 @@ export default async function CoachView({ userId }: { userId: string }) {
         {stats.map(({ icon: Icon, label, value }) => (
           <div
             key={label}
-            className="flex items-center gap-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-5"
+            className="flex items-center gap-4 rounded-2xl border border-stone-800 bg-stone-900 p-5"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#00AEEF]/15">
-              <Icon className="h-5 w-5 text-[#00AEEF]" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gold/15">
+              <Icon className="h-5 w-5 text-gold" />
             </div>
             <div>
-              <p className="font-display text-3xl leading-none text-white">{value}</p>
-              <p className="text-xs text-zinc-400">{label}</p>
+              <p className="font-display text-3xl leading-none text-cream">{value}</p>
+              <p className="text-xs text-stone-400">{label}</p>
             </div>
           </div>
         ))}
@@ -91,44 +91,44 @@ export default async function CoachView({ userId }: { userId: string }) {
 
       <AssignWorkoutForm athletes={(athletes ?? []) as { id: string; full_name: string | null }[]} />
 
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
-        <h2 className="font-display text-xl tracking-wide text-white">ASSIGNED WORKOUTS</h2>
+      <div className="rounded-2xl border border-stone-800 bg-stone-900 p-5">
+        <h2 className="font-display text-xl tracking-wide text-cream">ASSIGNED WORKOUTS</h2>
         {(workouts ?? []).length === 0 && (
-          <p className="mt-2 text-sm text-zinc-400">
+          <p className="mt-2 text-sm text-stone-400">
             Nothing assigned yet — use the form above.
           </p>
         )}
-        <ul className="mt-3 flex flex-col divide-y divide-zinc-800">
+        <ul className="mt-3 flex flex-col divide-y divide-stone-800">
           {(workouts ?? []).map((w) => {
             const program = programById.get(w.program_id);
             return (
               <li key={w.id} className="flex items-center justify-between py-2 text-sm">
                 <span>
-                  <span className="font-medium text-white">{w.title}</span>{" "}
-                  <span className="text-zinc-400">
+                  <span className="font-medium text-cream">{w.title}</span>{" "}
+                  <span className="text-stone-400">
                     — {athleteNameById.get(program?.athlete_id ?? "") || "athlete"}
                   </span>
                 </span>
-                <span className="text-zinc-500">{w.workout_date}</span>
+                <span className="text-stone-500">{w.workout_date}</span>
               </li>
             );
           })}
         </ul>
       </div>
 
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
-        <h2 className="font-display text-xl tracking-wide text-white">LIFT VIDEOS</h2>
+      <div className="rounded-2xl border border-stone-800 bg-stone-900 p-5">
+        <h2 className="font-display text-xl tracking-wide text-cream">LIFT VIDEOS</h2>
         {videosWithUrls.length === 0 && (
-          <p className="mt-2 text-sm text-zinc-400">No videos uploaded yet.</p>
+          <p className="mt-2 text-sm text-stone-400">No videos uploaded yet.</p>
         )}
         <div className="mt-3 flex flex-col gap-5">
           {videosWithUrls.map((v) => {
             const exercise = exerciseById.get(v.workout_exercise_id);
             const workout = exercise ? workoutById.get(exercise.workout_id) : undefined;
             return (
-              <div key={v.id} className="border-t border-zinc-800 pt-4 first:border-t-0 first:pt-0">
-                <p className="text-sm text-zinc-300">
-                  <span className="font-medium text-white">
+              <div key={v.id} className="border-t border-stone-800 pt-4 first:border-t-0 first:pt-0">
+                <p className="text-sm text-stone-300">
+                  <span className="font-medium text-cream">
                     {athleteNameById.get(v.athlete_id) || "athlete"}
                   </span>{" "}
                   — {exercise?.name}

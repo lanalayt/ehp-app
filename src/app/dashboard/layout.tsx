@@ -25,17 +25,15 @@ export default async function DashboardLayout({
     .single();
 
   return (
-    <div className="min-h-screen bg-zinc-950">
-      <header className="flex items-center justify-between border-b border-zinc-800 bg-black px-6 py-3">
+    <div className="min-h-screen bg-stone-950">
+      <header className="flex items-center justify-between border-b border-stone-800 bg-black px-6 py-3">
         <div className="flex items-center gap-3">
-          <div className="rounded-md bg-white p-1">
-            <Image src="/logo.png" alt="EHP Athlete" width={28} height={28} />
-          </div>
+          <Image src="/logo.png" alt="Engineering High Performance" width={142} height={38} className="h-auto w-28 shrink-0 sm:w-36" />
           <div>
-            <p className="text-sm font-medium text-white">
+            <p className="text-sm font-medium text-cream">
               {profile?.full_name}
             </p>
-            <span className="inline-block rounded-full bg-[#00AEEF]/15 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-[#00AEEF]">
+            <span className="inline-block rounded-full bg-gold/15 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-gold">
               {profile?.role}
             </span>
           </div>

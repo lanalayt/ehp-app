@@ -7,7 +7,7 @@ import { assignWorkout } from "./actions";
 type Athlete = { id: string; full_name: string | null };
 
 const inputClass =
-  "rounded-md border border-zinc-700 bg-black px-3 py-2 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-[#00AEEF]";
+  "rounded-md border border-stone-700 bg-black px-3 py-2 text-sm text-cream outline-none placeholder:text-stone-600 focus:border-gold";
 
 export default function AssignWorkoutForm({ athletes }: { athletes: Athlete[] }) {
   const [rows, setRows] = useState([0]);
@@ -23,9 +23,9 @@ export default function AssignWorkoutForm({ athletes }: { athletes: Athlete[] })
         setDone(true);
         setRows([0]);
       }}
-      className="flex flex-col gap-3 rounded-2xl border border-zinc-800 bg-zinc-900 p-5"
+      className="flex flex-col gap-3 rounded-2xl border border-stone-800 bg-stone-900 p-5"
     >
-      <h2 className="font-display text-xl tracking-wide text-white">ASSIGN A WORKOUT</h2>
+      <h2 className="font-display text-xl tracking-wide text-cream">ASSIGN A WORKOUT</h2>
 
       <select name="athleteId" required className={inputClass}>
         <option value="">Select athlete...</option>
@@ -53,7 +53,7 @@ export default function AssignWorkoutForm({ athletes }: { athletes: Athlete[] })
       />
 
       <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium text-zinc-300">Exercises</p>
+        <p className="text-sm font-medium text-stone-300">Exercises</p>
         {rows.map((rowId) => (
           <div key={rowId} className="flex flex-col gap-2 sm:flex-row">
             <input
@@ -88,7 +88,7 @@ export default function AssignWorkoutForm({ athletes }: { athletes: Athlete[] })
         <button
           type="button"
           onClick={() => setRows((r) => [...r, Date.now()])}
-          className="flex w-fit items-center gap-1 text-sm font-medium text-[#00AEEF]"
+          className="flex w-fit items-center gap-1 text-sm font-medium text-gold"
         >
           <Plus className="h-4 w-4" />
           Add exercise
@@ -98,11 +98,11 @@ export default function AssignWorkoutForm({ athletes }: { athletes: Athlete[] })
       <button
         type="submit"
         disabled={submitting}
-        className="mt-1 w-fit rounded-md bg-[#00AEEF] px-4 py-2 text-sm font-semibold text-black transition hover:brightness-110 disabled:opacity-50"
+        className="mt-1 w-fit rounded-md bg-gold px-4 py-2 text-sm font-semibold text-black transition hover:brightness-110 disabled:opacity-50"
       >
         {submitting ? "Assigning..." : "Assign workout"}
       </button>
-      {done && <span className="text-sm text-[#00AEEF]">Workout assigned.</span>}
+      {done && <span className="text-sm text-gold">Workout assigned.</span>}
     </form>
   );
 }

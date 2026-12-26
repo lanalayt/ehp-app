@@ -17,12 +17,12 @@ export default async function AthleteView({ userId }: { userId: string }) {
 
   if (!workout) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-2xl border border-zinc-800 bg-zinc-900 p-10 text-center">
-        <Flame className="h-10 w-10 text-[#00AEEF]" />
-        <h1 className="font-display text-3xl tracking-wide text-white">
+      <div className="flex flex-col items-center gap-3 rounded-2xl border border-stone-800 bg-stone-900 p-10 text-center">
+        <Flame className="h-10 w-10 text-gold" />
+        <h1 className="font-display text-3xl tracking-wide text-cream">
           REST DAY
         </h1>
-        <p className="text-zinc-400">
+        <p className="text-stone-400">
           No workout scheduled for today. Recover up — you&apos;ll be back at
           it soon.
         </p>
@@ -62,28 +62,28 @@ export default async function AthleteView({ userId }: { userId: string }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="rounded-2xl border border-zinc-800 bg-gradient-to-br from-zinc-900 to-black p-6">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#00AEEF]">
+      <div className="rounded-2xl border border-stone-800 bg-gradient-to-br from-stone-900 to-black p-6">
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-gold">
           <CalendarCheck className="h-4 w-4" />
           {new Date(workout.workout_date + "T00:00:00").toLocaleDateString(
             undefined,
             { weekday: "long", month: "long", day: "numeric" }
           )}
         </div>
-        <h1 className="font-display mt-1 text-4xl tracking-wide text-white">
+        <h1 className="font-display mt-1 text-4xl tracking-wide text-cream">
           {workout.title.toUpperCase()}
         </h1>
         {totalCount > 0 && (
           <div className="mt-4">
-            <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-800">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-stone-800">
               <div
-                className="h-full rounded-full bg-[#00AEEF] transition-all"
+                className="h-full rounded-full bg-gold transition-all"
                 style={{
                   width: `${Math.round((completedCount / totalCount) * 100)}%`,
                 }}
               />
             </div>
-            <p className="mt-1 text-xs text-zinc-500">
+            <p className="mt-1 text-xs text-stone-500">
               {completedCount}/{totalCount} exercises logged
             </p>
           </div>
@@ -101,13 +101,13 @@ export default async function AthleteView({ userId }: { userId: string }) {
         return (
           <div
             key={exercise.id}
-            className="rounded-2xl border border-zinc-800 bg-zinc-900 p-5"
+            className="rounded-2xl border border-stone-800 bg-stone-900 p-5"
           >
             <div className="flex items-center gap-2">
-              <Dumbbell className="h-4 w-4 text-[#00AEEF]" />
-              <h2 className="font-semibold text-white">{exercise.name}</h2>
+              <Dumbbell className="h-4 w-4 text-gold" />
+              <h2 className="font-semibold text-cream">{exercise.name}</h2>
             </div>
-            <p className="mt-1 text-sm text-zinc-400">
+            <p className="mt-1 text-sm text-stone-400">
               {exercise.target_sets} sets × {exercise.target_reps}
               {exercise.target_weight ? ` @ ${exercise.target_weight}` : ""}
             </p>
@@ -118,16 +118,16 @@ export default async function AthleteView({ userId }: { userId: string }) {
               existingLogs={exerciseLogs}
             />
 
-            <div className="mt-4 border-t border-zinc-800 pt-4">
-              <p className="text-sm font-medium text-zinc-300">
+            <div className="mt-4 border-t border-stone-800 pt-4">
+              <p className="text-sm font-medium text-stone-300">
                 Upload a lift video
               </p>
               <VideoUploader workoutExerciseId={exercise.id} />
               {exerciseVideo && (
-                <p className="mt-2 text-sm text-zinc-400">
+                <p className="mt-2 text-sm text-stone-400">
                   Video uploaded.{" "}
                   {exerciseVideo.coach_feedback ? (
-                    <span className="block text-white">
+                    <span className="block text-cream">
                       Coach feedback: {exerciseVideo.coach_feedback}
                     </span>
                   ) : (

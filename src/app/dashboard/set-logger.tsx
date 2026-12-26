@@ -37,13 +37,13 @@ export default function SetLogger({
         const existing = logByNumber(setNum);
         return (
           <div key={setNum} className="flex items-center gap-2">
-            <span className="w-14 text-sm text-zinc-500">Set {setNum}</span>
+            <span className="w-14 text-sm text-stone-500">Set {setNum}</span>
             <input
               type="number"
               name={`reps-${setNum}`}
               placeholder="reps"
               defaultValue={existing?.reps_completed ?? ""}
-              className="w-20 rounded-md border border-zinc-700 bg-black px-2 py-1.5 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-[#00AEEF]"
+              className="w-20 rounded-md border border-stone-700 bg-black px-2 py-1.5 text-sm text-cream outline-none placeholder:text-stone-600 focus:border-gold"
             />
             <input
               type="number"
@@ -51,20 +51,20 @@ export default function SetLogger({
               name={`weight-${setNum}`}
               placeholder="weight"
               defaultValue={existing?.weight_used ?? ""}
-              className="w-24 rounded-md border border-zinc-700 bg-black px-2 py-1.5 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-[#00AEEF]"
+              className="w-24 rounded-md border border-stone-700 bg-black px-2 py-1.5 text-sm text-cream outline-none placeholder:text-stone-600 focus:border-gold"
             />
-            {existing && <Check className="h-4 w-4 text-[#00AEEF]" />}
+            {existing && <Check className="h-4 w-4 text-gold" />}
           </div>
         );
       })}
 
       <button
         type="submit"
-        className="mt-1 w-fit rounded-md bg-[#00AEEF] px-4 py-1.5 text-sm font-semibold text-black transition hover:brightness-110"
+        className="mt-1 w-fit rounded-md bg-gold px-4 py-1.5 text-sm font-semibold text-black transition hover:brightness-110"
       >
         Save
       </button>
-      {saved && <span className="text-sm text-[#00AEEF]">Saved</span>}
+      {saved && <span className="text-sm text-gold">Saved</span>}
     </form>
   );
 }

@@ -26,16 +26,16 @@ export default function FeedbackForm({
         name="feedback"
         defaultValue={existingFeedback ?? ""}
         placeholder="Leave feedback on this lift..."
-        className="rounded-md border border-zinc-700 bg-black px-3 py-2 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-[#00AEEF]"
+        className="rounded-md border border-stone-700 bg-black px-3 py-2 text-sm text-cream outline-none placeholder:text-stone-600 focus:border-gold"
         rows={2}
       />
       <button
         type="submit"
-        className="w-fit rounded-md bg-[#00AEEF] px-3 py-1.5 text-sm font-semibold text-black transition hover:brightness-110"
+        className="w-fit rounded-md bg-gold px-3 py-1.5 text-sm font-semibold text-black transition hover:brightness-110"
       >
         Save feedback
       </button>
-      {saved && <span className="text-sm text-[#00AEEF]">Saved</span>}
+      {saved && <span className="text-sm text-gold">Saved</span>}
     </form>
   );
 }

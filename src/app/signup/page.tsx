@@ -47,10 +47,8 @@ export default function SignupPage() {
   if (checkEmail) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-black px-6 text-center">
-        <div className="mb-6 w-fit rounded-xl bg-white p-2">
-          <Image src="/logo.png" alt="EHP Athlete" width={48} height={48} />
-        </div>
-        <p className="max-w-sm text-white">
+        <Image src="/logo.png" alt="Engineering High Performance" width={224} height={60} className="mb-6 h-auto w-56" />
+        <p className="max-w-sm text-cream">
           Check your email ({email}) for a confirmation link, then log in.
         </p>
       </div>
@@ -60,19 +58,17 @@ export default function SignupPage() {
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-black px-6">
       <div
-        className="pointer-events-none absolute left-1/2 top-0 h-[400px] w-[400px] -translate-x-1/2 rounded-full bg-[#00AEEF] opacity-20 blur-[120px]"
+        className="pointer-events-none absolute left-1/2 top-0 h-[400px] w-[400px] -translate-x-1/2 rounded-full bg-gold opacity-20 blur-[120px]"
       />
 
-      <div className="relative w-full max-w-sm rounded-2xl border border-zinc-800 bg-zinc-950 p-8 shadow-2xl">
-        <div className="mb-6 w-fit rounded-xl bg-white p-2">
-          <Image src="/logo.png" alt="EHP Athlete" width={48} height={48} />
-        </div>
-        <h1 className="font-display mb-1 text-3xl tracking-wide text-white">
+      <div className="relative w-full max-w-sm rounded-2xl border border-stone-800 bg-stone-950 p-8 shadow-2xl">
+        <Image src="/logo.png" alt="Engineering High Performance" width={224} height={60} className="mb-6 h-auto w-56" />
+        <h1 className="font-display mb-1 text-3xl tracking-wide text-cream">
           CREATE YOUR ACCOUNT
         </h1>
-        <p className="mb-6 text-sm text-zinc-400">
+        <p className="mb-6 text-sm text-stone-400">
           Already have one?{" "}
-          <Link href="/login" className="font-medium text-[#00AEEF]">
+          <Link href="/login" className="font-medium text-gold">
             Log in
           </Link>
         </p>
@@ -84,7 +80,7 @@ export default function SignupPage() {
             required
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="rounded-md border border-zinc-700 bg-black px-4 py-2 text-white outline-none placeholder:text-zinc-500 focus:border-[#00AEEF]"
+            className="rounded-md border border-stone-700 bg-black px-4 py-2 text-cream outline-none placeholder:text-stone-500 focus:border-gold"
           />
           <input
             type="email"
@@ -92,7 +88,7 @@ export default function SignupPage() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="rounded-md border border-zinc-700 bg-black px-4 py-2 text-white outline-none placeholder:text-zinc-500 focus:border-[#00AEEF]"
+            className="rounded-md border border-stone-700 bg-black px-4 py-2 text-cream outline-none placeholder:text-stone-500 focus:border-gold"
           />
           <input
             type="password"
@@ -101,7 +97,7 @@ export default function SignupPage() {
             minLength={6}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="rounded-md border border-zinc-700 bg-black px-4 py-2 text-white outline-none placeholder:text-zinc-500 focus:border-[#00AEEF]"
+            className="rounded-md border border-stone-700 bg-black px-4 py-2 text-cream outline-none placeholder:text-stone-500 focus:border-gold"
           />
 
           {error && <p className="text-sm text-red-400">{error}</p>}
@@ -109,7 +105,7 @@ export default function SignupPage() {
           <button
             type="submit"
             disabled={loading}
-            className="mt-2 rounded-md bg-[#00AEEF] py-2 font-semibold text-black transition hover:brightness-110 disabled:opacity-50"
+            className="mt-2 rounded-md bg-gold py-2 font-semibold text-black transition hover:brightness-110 disabled:opacity-50"
           >
             {loading ? "Creating account..." : "Sign up"}
           </button>

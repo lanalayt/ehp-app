@@ -63,7 +63,7 @@ export default function VideoUploader({
 
   return (
     <div className="mt-2">
-      <label className="flex w-fit cursor-pointer items-center gap-2 rounded-md border border-zinc-700 px-3 py-1.5 text-sm font-medium text-white transition hover:border-[#00AEEF] hover:text-[#00AEEF]">
+      <label className="flex w-fit cursor-pointer items-center gap-2 rounded-md border border-stone-700 px-3 py-1.5 text-sm font-medium text-cream transition hover:border-gold hover:text-gold">
         <Video className="h-4 w-4" />
         {uploading ? "Uploading..." : "Upload video"}
         <input

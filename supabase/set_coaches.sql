@@ -2,7 +2,7 @@
 -- Everyone else is set to athlete.
 --
 -- 1. Run profiles.sql, programs_schema.sql and training_program.sql first.
--- 2. Each person signs up on the site like anyone else (any program will do).
+-- 2. Each person signs up at /signup/coach on the site.
 -- 3. Replace the two emails below, then run this in the Supabase SQL editor.
 --    Don't commit real email addresses to the repository.
 -- If an email has no account, this stops with an error and changes nothing.

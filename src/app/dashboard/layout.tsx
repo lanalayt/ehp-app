@@ -1,7 +1,10 @@
 import Image from "next/image";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import LogoutButton from "./logout-button";
+import Nav from "./nav";
+import TimeZone from "./time-zone";
 
 export default async function DashboardLayout({
   children,
@@ -24,6 +27,8 @@ export default async function DashboardLayout({
     .eq("id", user.id)
     .single();
 
+  const tz = (await cookies()).get("tz")?.value;
+
   return (
     <div className="min-h-screen bg-stone-950">
       <header className="flex items-center justify-between border-b border-stone-800 bg-black px-6 py-3">
@@ -40,6 +45,8 @@ export default async function DashboardLayout({
         </div>
         <LogoutButton />
       </header>
+      {profile?.role !== "coach" && <Nav />}
+      <TimeZone current={tz} />
       <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">{children}</main>
     </div>
   );

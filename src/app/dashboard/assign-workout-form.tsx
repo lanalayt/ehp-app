@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Plus } from "lucide-react";
+import { TRAINING_PROGRAMS } from "@/lib/training-programs";
 import { assignWorkout } from "./actions";
 
 type Athlete = {
@@ -31,14 +32,23 @@ export default function AssignWorkoutForm({ athletes }: { athletes: Athlete[] })
     >
       <h2 className="font-display text-xl tracking-wide text-cream">ASSIGN A WORKOUT</h2>
 
-      <select name="athleteId" required className={inputClass}>
-        <option value="">Select athlete...</option>
-        {athletes.map((a) => (
-          <option key={a.id} value={a.id}>
-            {a.full_name || a.id}
-            {a.training_program ? ` (${a.training_program})` : ""}
-          </option>
-        ))}
+      <select name="assignTo" aria-label="Assign to" required className={inputClass}>
+        <option value="">Assign to...</option>
+        <optgroup label="Whole program">
+          {TRAINING_PROGRAMS.filter((p) => p.isGroup).map((p) => (
+            <option key={p.id} value={`program:${p.id}`}>
+              Everyone on {p.name}
+            </option>
+          ))}
+        </optgroup>
+        <optgroup label="One athlete">
+          {athletes.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.full_name || a.id}
+              {a.training_program ? ` (${a.training_program})` : ""}
+            </option>
+          ))}
+        </optgroup>
       </select>
 
       <input

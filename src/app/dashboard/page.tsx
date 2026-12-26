@@ -3,7 +3,11 @@ import { createClient } from "@/lib/supabase/server";
 import AthleteView from "./athlete-view";
 import CoachView from "./coach-view";
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ date?: string | string[] }>;
+}) {
   const supabase = await createClient();
 
   const {
@@ -24,5 +28,5 @@ export default async function DashboardPage() {
     return <CoachView userId={user.id} />;
   }
 
-  return <AthleteView userId={user.id} />;
+  return <AthleteView userId={user.id} date={(await searchParams).date} />;
 }

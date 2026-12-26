@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { TRAINING_PROGRAMS } from "@/lib/training-programs";
 
 export async function assignWorkout(formData: FormData) {
   const supabase = await createClient();
@@ -10,7 +11,7 @@ export async function assignWorkout(formData: FormData) {
   } = await supabase.auth.getUser();
   if (!user) throw new Error("Not logged in");
 
-  const athleteId = String(formData.get("athleteId"));
+  const assignTo = String(formData.get("assignTo"));
   const title = String(formData.get("title"));
   const workoutDate = String(formData.get("workoutDate"));
 
@@ -19,11 +20,25 @@ export async function assignWorkout(formData: FormData) {
   const exerciseReps = formData.getAll("exerciseReps") as string[];
   const exerciseWeights = formData.getAll("exerciseWeight") as string[];
 
-  const { data: program, error: programError } = await supabase
-    .from("programs")
-    .insert({ coach_id: user.id, athlete_id: athleteId, name: title })
-    .select("id")
-    .single();
+  // "program:train" goes to everyone on TRAIN; anything else is one athlete's id.
+  const group = TRAINING_PROGRAMS.find(
+    (p) => p.isGroup && assignTo === `program:${p.id}`
+  );
+
+  const { data: program, error: programError } = group
+    ? await supabase
+        .from("programs")
+        .upsert(
+          { coach_id: user.id, track: group.id, name: group.name },
+          { onConflict: "coach_id,track" }
+        )
+        .select("id")
+        .single()
+    : await supabase
+        .from("programs")
+        .insert({ coach_id: user.id, athlete_id: assignTo, name: title })
+        .select("id")
+        .single();
   if (programError) throw new Error(programError.message);
 
   const { data: workout, error: workoutError } = await supabase
@@ -104,4 +119,25 @@ export async function submitFeedback(formData: FormData) {
   if (error) throw new Error(error.message);
 
   revalidatePath("/dashboard");
+}
+
+export async function changeProgram(programId: string): Promise<{ error: string | null }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "You've been logged out. Log in and try again." };
+
+  if (!TRAINING_PROGRAMS.some((p) => p.id === programId)) {
+    return { error: "Choose a program first." };
+  }
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({ training_program: programId })
+    .eq("id", user.id);
+  if (error) return { error: "Couldn't save your program. Please try again." };
+
+  revalidatePath("/dashboard", "layout");
+  return { error: null };
 }

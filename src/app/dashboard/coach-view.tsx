@@ -123,7 +123,9 @@ export default async function CoachView({ userId }: { userId: string }) {
                 <span>
                   <span className="font-medium text-cream">{w.title}</span>{" "}
                   <span className="text-stone-400">
-                    — {athleteNameById.get(program?.athlete_id ?? "") || "athlete"}
+                    — {program?.athlete_id
+                      ? athleteNameById.get(program.athlete_id) || "athlete"
+                      : program?.name}
                   </span>
                 </span>
                 <span className="text-stone-500">{w.workout_date}</span>

@@ -46,7 +46,7 @@ export default function Home() {
             PERFORMANCE TRAINING FOR LIFE
           </p>
 
-          <div className="mt-2 flex flex-wrap justify-center gap-4">
+          <div className="mt-2 flex flex-col items-center gap-4">
             <Link
               href="/signup"
               className="flex items-center gap-2 rounded-md bg-gold px-6 py-3 font-semibold text-black shadow-[0_0_25px_rgba(201,159,92,0.4)] transition hover:brightness-110"

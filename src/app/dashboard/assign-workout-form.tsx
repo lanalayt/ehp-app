@@ -4,7 +4,11 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { assignWorkout } from "./actions";
 
-type Athlete = { id: string; full_name: string | null };
+type Athlete = {
+  id: string;
+  full_name: string | null;
+  training_program: string | null;
+};
 
 const inputClass =
   "rounded-md border border-stone-700 bg-black px-3 py-2 text-sm text-cream outline-none placeholder:text-stone-600 focus:border-gold";
@@ -32,6 +36,7 @@ export default function AssignWorkoutForm({ athletes }: { athletes: Athlete[] })
         {athletes.map((a) => (
           <option key={a.id} value={a.id}>
             {a.full_name || a.id}
+            {a.training_program ? ` (${a.training_program})` : ""}
           </option>
         ))}
       </select>

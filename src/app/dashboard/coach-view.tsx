@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Users, Dumbbell, Video as VideoIcon } from "lucide-react";
 import AssignWorkoutForm from "./assign-workout-form";
 import FeedbackForm from "./feedback-form";
+import { trainingProgramName } from "@/lib/training-programs";
 
 export default async function CoachView({ userId }: { userId: string }) {
   const supabase = await createClient();
@@ -14,6 +15,22 @@ export default async function CoachView({ userId }: { userId: string }) {
   const athleteNameById = new Map(
     (athletes ?? []).map((a) => [a.id, a.full_name])
   );
+
+  // Kept separate so the dashboard still works before training_program.sql has been run.
+  const { data: choices } = await supabase
+    .from("profiles")
+    .select("id, training_program")
+    .eq("role", "athlete");
+
+  const choiceById = new Map(
+    (choices ?? []).map((c) => [c.id, trainingProgramName(c.training_program)])
+  );
+
+  const athleteOptions = (athletes ?? []).map((a) => ({
+    id: a.id as string,
+    full_name: a.full_name as string | null,
+    training_program: choiceById.get(a.id) ?? null,
+  }));
 
   const { data: programs } = await supabase
     .from("programs")
@@ -89,7 +106,7 @@ export default async function CoachView({ userId }: { userId: string }) {
         ))}
       </div>
 
-      <AssignWorkoutForm athletes={(athletes ?? []) as { id: string; full_name: string | null }[]} />
+      <AssignWorkoutForm athletes={athleteOptions} />
 
       <div className="rounded-2xl border border-stone-800 bg-stone-900 p-5">
         <h2 className="font-display text-xl tracking-wide text-cream">ASSIGNED WORKOUTS</h2>

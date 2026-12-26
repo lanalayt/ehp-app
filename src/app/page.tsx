@@ -43,8 +43,7 @@ export default function Home() {
           </h1>
 
           <p className="max-w-sm text-balance text-lg text-stone-400">
-            Engineering High Performance — your coach&apos;s programming,
-            your progress, one app.
+            Performance training for life
           </p>
 
           <div className="mt-2 flex flex-wrap justify-center gap-4">

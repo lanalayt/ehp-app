@@ -42,8 +42,8 @@ export default function Home() {
             FAITH - FITNESS - FAMILY
           </h1>
 
-          <p className="max-w-sm text-balance text-lg text-stone-400">
-            Performance training for life
+          <p className="whitespace-nowrap text-base text-stone-400 min-[380px]:text-xl sm:text-2xl">
+            PERFORMANCE TRAINING FOR LIFE
           </p>
 
           <div className="mt-2 flex flex-wrap justify-center gap-4">

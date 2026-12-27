@@ -7,6 +7,7 @@ import { getWorkoutPlayerData } from "@/lib/workout-player-data";
 import { repeatWorkout } from "./actions";
 import ExerciseCard from "./exercise-card";
 import ConditioningLogger from "./conditioning-logger";
+import TrainingBlockCard from "./training-block-card";
 
 const dayLink =
   "flex items-center gap-1 rounded-md border border-stone-700 px-3 py-1.5 text-sm font-medium text-cream transition hover:border-gold hover:text-gold";
@@ -51,6 +52,8 @@ export default async function AthleteView({
           <ChevronRight className="h-4 w-4" />
         </Link>
       </div>
+
+      <TrainingBlockCard userId={userId} today={today} />
 
       {profile && !profile.training_program && (
         <p className="rounded-2xl border border-gold/40 bg-gold/10 p-4 text-sm text-cream">

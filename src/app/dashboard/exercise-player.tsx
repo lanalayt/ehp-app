@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Dumbbell, History, Repeat, Video as VideoIcon } from "lucide-react";
+import { Check, CirclePlay, Dumbbell, History, Repeat, Video as VideoIcon } from "lucide-react";
 import { formatDate } from "@/lib/dates";
 import { logSets } from "./actions";
 import RestTimer from "./rest-timer";
+import HowToVideo from "./how-to-video";
 import SubstituteLiftPicker from "./substitute-lift-picker";
 import VideoUploader from "./video-uploader";
 import type { WeightsExerciseData } from "@/lib/workout-player-data";
@@ -26,6 +27,7 @@ export default function ExercisePlayer({
 
   const [activeSet, setActiveSet] = useState(firstOpen);
   const [resting, setResting] = useState(false);
+  const [showHowTo, setShowHowTo] = useState(false);
   const [showSwap, setShowSwap] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -125,6 +127,17 @@ export default function ExercisePlayer({
       </div>
 
       <div className="mt-3 flex flex-wrap gap-2">
+        {exercise.howToVideoId && (
+          <button
+            type="button"
+            onClick={() => setShowHowTo((s) => !s)}
+            aria-expanded={showHowTo}
+            className={actionButton}
+          >
+            <CirclePlay className="h-3.5 w-3.5" />
+            {showHowTo ? "Hide video" : "How to"}
+          </button>
+        )}
         {exercise.substituteChoices.length > 0 && (
           <button type="button" onClick={() => setShowSwap((s) => !s)} className={actionButton}>
             <Repeat className="h-3.5 w-3.5" />
@@ -138,6 +151,10 @@ export default function ExercisePlayer({
           </button>
         )}
       </div>
+
+      {showHowTo && exercise.howToVideoId && (
+        <HowToVideo videoId={exercise.howToVideoId} liftName={exercise.displayName} />
+      )}
 
       {showSwap && exercise.substituteChoices.length > 0 && (
         <SubstituteLiftPicker

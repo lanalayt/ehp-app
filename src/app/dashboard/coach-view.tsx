@@ -92,9 +92,19 @@ export default async function CoachView({ tab = "train" }: { tab?: string }) {
     .from("exercise_substitutes")
     .select("exercise_id, substitute_id");
 
+  // Kept separate so the library still loads if this query fails.
+  const { data: howToVideos } = await supabase
+    .from("exercises")
+    .select("id, youtube_video_id")
+    .not("youtube_video_id", "is", null);
+  const howToVideoById = new Map<string, string>(
+    (howToVideos ?? []).map((e) => [e.id, e.youtube_video_id])
+  );
+
   const exerciseLibrary: ExerciseRow[] = (exerciseRows ?? []).map((e) => ({
     id: e.id,
     name: e.name,
+    videoId: howToVideoById.get(e.id) ?? null,
     substituteIds: (substituteRows ?? [])
       .filter((s) => s.exercise_id === e.id)
       .map((s) => s.substitute_id),

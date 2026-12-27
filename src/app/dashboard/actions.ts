@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 import { TRAINING_PROGRAMS } from "@/lib/training-programs";
+import { parseYouTubeId } from "@/lib/youtube";
 import type { ImportedWorkout } from "@/lib/parse-program";
 
 // Lets a coach preview/use the app as an athlete would, on their own account.
@@ -334,6 +335,27 @@ export async function toggleSubstitute(exerciseId: string, substituteId: string,
   }
 
   revalidatePath("/dashboard");
+}
+
+// Sets the how-to clip athletes see for a lift. An empty link removes it.
+export async function setExerciseVideo(
+  exerciseId: string,
+  link: string
+): Promise<{ error: string | null }> {
+  const videoId = link.trim() ? parseYouTubeId(link) : null;
+  if (link.trim() && !videoId) return { error: "That doesn't look like a YouTube link." };
+
+  const supabase = await createClient();
+  // Row level security skips rows silently, so check that one actually changed.
+  const { data, error } = await supabase
+    .from("exercises")
+    .update({ youtube_video_id: videoId })
+    .eq("id", exerciseId)
+    .select("id");
+  if (error || data.length === 0) return { error: "Couldn't save that video. Please try again." };
+
+  revalidatePath("/dashboard", "layout");
+  return { error: null };
 }
 
 export async function substituteExercise(

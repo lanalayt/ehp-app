@@ -36,6 +36,7 @@ export type WeightsExerciseData = {
   substitutedExerciseId: string | null;
   existingLogs: { set_number: number; reps_completed: number | null; weight_used: number | null }[];
   video: { coachFeedback: string | null } | null;
+  howToVideoId: string | null;
 };
 
 type ExerciseRow = {
@@ -114,6 +115,16 @@ export async function getWorkoutPlayerData(
           { merge: false }
         >()
     : { data: [] };
+
+  // Matched by name, not id, because imported workouts aren't linked to the
+  // library. If this query fails, lifts just show without a how-to video.
+  const { data: howToVideos } = await supabase
+    .from("exercises")
+    .select("name, youtube_video_id")
+    .not("youtube_video_id", "is", null);
+  const howToVideoByName = new Map<string, string>(
+    (howToVideos ?? []).map((e) => [e.name.trim().toLowerCase(), e.youtube_video_id])
+  );
 
   const { data: logs } = exerciseIds.length
     ? await supabase
@@ -266,6 +277,10 @@ export async function getWorkoutPlayerData(
         substituteChoices: exercise.exercise_id ? substituteChoices : [],
         substitutedExerciseId: exercise.substituted_exercise_id,
         existingLogs: (logs ?? []).filter((l) => l.workout_exercise_id === exercise.id),
+        howToVideoId:
+          howToVideoByName.get(
+            (exercise.substitute?.name ?? exercise.name).trim().toLowerCase()
+          ) ?? null,
         video: exerciseVideo ? { coachFeedback: exerciseVideo.coach_feedback } : null,
       };
     });

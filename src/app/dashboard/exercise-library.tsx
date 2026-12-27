@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { toggleSubstitute } from "./actions";
+import ExerciseVideoForm from "./exercise-video-form";
 
 export type ExerciseRow = {
   id: string;
   name: string;
+  videoId: string | null;
   substituteIds: string[];
 };
 
@@ -17,8 +19,8 @@ export default function ExerciseLibrary({ exercises }: { exercises: ExerciseRow[
     <div className="rounded-2xl border border-stone-800 bg-stone-900 p-5">
       <h2 className="font-display text-xl tracking-wide text-cream">EXERCISE LIBRARY</h2>
       <p className="text-sm text-stone-400">
-        Lifts you&apos;ve typed into Weights so far. Expand one to pick which other
-        lifts athletes can swap it for.
+        Lifts you&apos;ve typed into Weights so far. Expand one to set its
+        how-to video and pick which other lifts athletes can swap it for.
       </p>
 
       {exercises.length === 0 ? (
@@ -49,33 +51,42 @@ export default function ExerciseLibrary({ exercises }: { exercises: ExerciseRow[
                 </button>
 
                 {isOpen && (
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {exercises
-                      .filter((other) => other.id !== exercise.id)
-                      .map((other) => {
-                        const checked = exercise.substituteIds.includes(other.id);
-                        return (
-                          <label
-                            key={other.id}
-                            className={`cursor-pointer rounded-full border px-3 py-1 text-xs transition ${
-                              checked
-                                ? "border-gold bg-gold/15 text-gold"
-                                : "border-stone-700 text-stone-400 hover:border-gold hover:text-gold"
-                            }`}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={(e) =>
-                                toggleSubstitute(exercise.id, other.id, e.target.checked)
-                              }
-                              className="sr-only"
-                            />
-                            {other.name}
-                          </label>
-                        );
-                      })}
-                  </div>
+                  <>
+                    <ExerciseVideoForm
+                      key={exercise.videoId}
+                      exerciseId={exercise.id}
+                      exerciseName={exercise.name}
+                      videoId={exercise.videoId}
+                    />
+                    <p className="mt-4 text-xs font-medium text-stone-300">Substitutes</p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {exercises
+                        .filter((other) => other.id !== exercise.id)
+                        .map((other) => {
+                          const checked = exercise.substituteIds.includes(other.id);
+                          return (
+                            <label
+                              key={other.id}
+                              className={`cursor-pointer rounded-full border px-3 py-1 text-xs transition ${
+                                checked
+                                  ? "border-gold bg-gold/15 text-gold"
+                                  : "border-stone-700 text-stone-400 hover:border-gold hover:text-gold"
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) =>
+                                  toggleSubstitute(exercise.id, other.id, e.target.checked)
+                                }
+                                className="sr-only"
+                              />
+                              {other.name}
+                            </label>
+                          );
+                        })}
+                    </div>
+                  </>
                 )}
               </li>
             );

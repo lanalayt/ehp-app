@@ -54,12 +54,16 @@ export default async function PlayPage({
   const stepIndex = Math.min(Math.max(requested, 0), Math.max(steps.length - 1, 0));
   const step = steps[stepIndex];
 
-  const prevHref = stepIndex > 0 ? `/play/${workoutId}?step=${stepIndex - 1}` : null;
-  const nextHref = stepIndex < steps.length - 1 ? `/play/${workoutId}?step=${stepIndex + 1}` : null;
+  const prevHref = stepIndex > 0 ? `/dashboard/play/${workoutId}?step=${stepIndex - 1}` : null;
+  const nextHref =
+    stepIndex < steps.length - 1 ? `/dashboard/play/${workoutId}?step=${stepIndex + 1}` : null;
+
+  const arrowButton =
+    "flex h-12 w-12 items-center justify-center rounded-full border border-stone-700 bg-black/90 text-stone-300 transition hover:border-gold hover:text-gold sm:h-14 sm:w-14";
 
   return (
-    <div className="min-h-screen bg-black">
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-stone-800 bg-black/95 px-5 py-4 backdrop-blur">
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between">
         <span className="text-xs font-semibold uppercase tracking-widest text-stone-500">
           {steps.length > 0 ? `Step ${stepIndex + 1} of ${steps.length}` : workout.title}
         </span>
@@ -69,32 +73,24 @@ export default async function PlayPage({
         >
           <X className="h-4 w-4" />
         </Link>
-      </header>
+      </div>
 
       {prevHref && (
         <div className="fixed inset-y-0 left-0 z-20 flex items-center pl-3 sm:pl-6">
-          <Link
-            href={prevHref}
-            aria-label="Previous"
-            className="group flex h-14 w-14 items-center justify-center rounded-full border border-stone-700 bg-black/90 text-stone-300 shadow-[0_0_25px_rgba(0,0,0,0.6)] transition hover:border-gold hover:text-gold hover:shadow-[0_0_30px_rgba(201,159,92,0.35)] sm:h-20 sm:w-20"
-          >
-            <ChevronLeft className="h-7 w-7 transition group-hover:-translate-x-0.5 sm:h-10 sm:w-10" />
+          <Link href={prevHref} aria-label="Previous" className={arrowButton}>
+            <ChevronLeft className="h-6 w-6 sm:h-7 sm:w-7" />
           </Link>
         </div>
       )}
       {nextHref && (
         <div className="fixed inset-y-0 right-0 z-20 flex items-center pr-3 sm:pr-6">
-          <Link
-            href={nextHref}
-            aria-label="Next"
-            className="group flex h-16 w-16 items-center justify-center rounded-full border-2 border-gold bg-gradient-to-br from-gold to-amber-700 text-black shadow-[0_0_35px_rgba(201,159,92,0.5)] transition hover:brightness-110 hover:shadow-[0_0_45px_rgba(201,159,92,0.7)] sm:h-24 sm:w-24"
-          >
-            <ChevronRight className="h-8 w-8 transition group-hover:translate-x-1 sm:h-12 sm:w-12" />
+          <Link href={nextHref} aria-label="Next" className={arrowButton}>
+            <ChevronRight className="h-6 w-6 sm:h-7 sm:w-7" />
           </Link>
         </div>
       )}
 
-      <main className="mx-auto max-w-xl px-16 py-10 sm:px-24">
+      <div className="px-8 sm:px-14">
         {!step && (
           <p className="text-center text-stone-400">
             Nothing&apos;s been added to this workout yet.
@@ -134,7 +130,7 @@ export default async function PlayPage({
             />
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 }

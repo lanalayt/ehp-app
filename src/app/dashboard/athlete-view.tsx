@@ -105,7 +105,7 @@ export default async function AthleteView({
               </div>
 
               <Link
-                href={`/play/${workout.id}`}
+                href={`/dashboard/play/${workout.id}`}
                 className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gold px-6 py-4 text-lg font-bold text-black shadow-[0_0_25px_rgba(201,159,92,0.4)] transition hover:brightness-110"
               >
                 <Play className="h-5 w-5" fill="currentColor" />

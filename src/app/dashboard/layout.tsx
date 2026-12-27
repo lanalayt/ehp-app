@@ -7,6 +7,7 @@ import CoachTabs from "./coach-tabs";
 import LogoutButton from "./logout-button";
 import Nav from "./nav";
 import TimeZone from "./time-zone";
+import ViewModeToggle from "./view-mode-toggle";
 
 export default async function DashboardLayout({
   children,
@@ -29,7 +30,10 @@ export default async function DashboardLayout({
     .eq("id", user.id)
     .single();
 
-  const tz = (await cookies()).get("tz")?.value;
+  const cookieStore = await cookies();
+  const tz = cookieStore.get("tz")?.value;
+  const isCoach = profile?.role === "coach";
+  const inAthleteMode = isCoach && cookieStore.get("view_mode")?.value === "athlete";
 
   return (
     <div className="min-h-screen bg-stone-950">
@@ -46,15 +50,18 @@ export default async function DashboardLayout({
               </span>
             </div>
           </div>
-          {profile?.role === "coach" && (
+          {isCoach && !inAthleteMode && (
             <Suspense fallback={null}>
               <CoachTabs />
             </Suspense>
           )}
         </div>
-        <LogoutButton />
+        <div className="flex items-center gap-3">
+          {isCoach && <ViewModeToggle mode={inAthleteMode ? "athlete" : "coach"} />}
+          <LogoutButton />
+        </div>
       </header>
-      {profile?.role !== "coach" && <Nav />}
+      {(!isCoach || inAthleteMode) && <Nav />}
       <TimeZone current={tz} />
       <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">{children}</main>
     </div>

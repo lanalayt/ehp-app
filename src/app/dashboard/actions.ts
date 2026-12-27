@@ -1,10 +1,23 @@
 "use server";
 
 import { randomInt } from "node:crypto";
+import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { TRAINING_PROGRAMS } from "@/lib/training-programs";
 import type { ImportedWorkout } from "@/lib/parse-program";
+
+// Lets a coach preview/use the app as an athlete would, on their own account.
+// Purely a UI toggle — role and permissions in the database are unchanged.
+export async function setViewMode(mode: "coach" | "athlete") {
+  const cookieStore = await cookies();
+  if (mode === "athlete") {
+    cookieStore.set("view_mode", "athlete", { path: "/", maxAge: 60 * 60 * 24 * 30 });
+  } else {
+    cookieStore.delete("view_mode");
+  }
+  revalidatePath("/dashboard", "layout");
+}
 
 // "program:train" means everyone on TRAIN; anything else is one athlete's id.
 function groupProgram(assignTo: string) {

@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import AthleteView from "./athlete-view";
@@ -28,7 +29,9 @@ export default async function DashboardPage({
 
   const params = await searchParams;
 
-  if (profile?.role === "coach") {
+  const inAthleteMode = (await cookies()).get("view_mode")?.value === "athlete";
+
+  if (profile?.role === "coach" && !inAthleteMode) {
     const tab = typeof params.tab === "string" && COACH_TAB_IDS.includes(params.tab)
       ? params.tab
       : "train";

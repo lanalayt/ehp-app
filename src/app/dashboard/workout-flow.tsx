@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Check,
   ChevronLeft,
@@ -287,7 +288,9 @@ export default function WorkoutFlow({
   const step = steps[Math.min(stepIndex, steps.length - 1)] ?? steps[0];
   const isIntro = step.type === "intro";
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <div className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-black">
       <div className="relative overflow-hidden border-b border-stone-800 bg-gradient-to-br from-stone-900 via-black to-black px-5 pb-4 pt-5">
         <div
@@ -360,6 +363,7 @@ export default function WorkoutFlow({
           </button>
         </div>
       )}
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Trophy, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkoutPlayerData } from "@/lib/workout-player-data";
 import ExercisePlayer from "@/app/dashboard/exercise-player";
@@ -64,6 +64,14 @@ export default async function PlayPage({
   const percentComplete =
     steps.length > 0 ? Math.round(((stepIndex + 1) / steps.length) * 100) : 0;
 
+  const isLastStep = steps.length > 0 && stepIndex === steps.length - 1;
+  const totalVolume = weightsExercises.reduce(
+    (sum, ex) =>
+      sum +
+      ex.existingLogs.reduce((s, l) => s + (l.reps_completed ?? 0) * (l.weight_used ?? 0), 0),
+    0
+  );
+
   return (
     <div className="flex flex-col gap-4 pb-20">
       {prevHref && (
@@ -89,7 +97,11 @@ export default async function PlayPage({
         )}
         {step?.type === "warmup" && <WarmupChecklist items={warmupItems} />}
         {step?.type === "weights" && (
-          <ExercisePlayer exercise={weightsExercises[step.index]} unlocked />
+          <ExercisePlayer
+            key={weightsExercises[step.index].id}
+            exercise={weightsExercises[step.index]}
+            unlocked
+          />
         )}
         {step?.type === "conditioning" && conditioning && (
           <div>
@@ -119,6 +131,33 @@ export default async function PlayPage({
               conditioningBlockId={conditioning.id}
               existingResult={conditioning.existingResult ?? undefined}
             />
+          </div>
+        )}
+
+        {isLastStep && (
+          <div className="mt-8 flex flex-col items-center gap-4 rounded-2xl border border-gold/30 bg-gold/5 p-6 text-center">
+            <Trophy className="h-8 w-8 text-gold" />
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-widest text-stone-500">
+                Last step
+              </p>
+              {totalVolume > 0 ? (
+                <p className="mt-1">
+                  <span className="font-display text-4xl text-gold">
+                    {Math.round(totalVolume).toLocaleString()}
+                  </span>{" "}
+                  <span className="text-stone-400">lb moved today</span>
+                </p>
+              ) : (
+                <p className="mt-1 text-stone-400">Finish logging, then wrap it up.</p>
+              )}
+            </div>
+            <Link
+              href="/dashboard"
+              className="rounded-full bg-gold px-6 py-2.5 text-sm font-semibold text-black transition hover:brightness-110"
+            >
+              Finish Workout
+            </Link>
           </div>
         )}
       </div>

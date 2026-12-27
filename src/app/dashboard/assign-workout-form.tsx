@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { assignWorkout } from "./actions";
 import AssignToSelect, { inputClass, type Athlete } from "./assign-to-select";
 import ExerciseAutocomplete from "./exercise-autocomplete";
@@ -64,14 +64,25 @@ export default function AssignWorkoutForm({
       <div className="flex flex-col gap-2 border-t border-stone-800 pt-3">
         <p className="text-sm font-medium text-stone-300">Warmup</p>
         {warmupRows.map((rowId) => (
-          <input
-            key={rowId}
-            type="text"
-            name="warmupItem"
-            placeholder="e.g. 500m row"
-            autoComplete="off"
-            className={inputClass}
-          />
+          <div key={rowId} className="flex gap-2">
+            <input
+              type="text"
+              name="warmupItem"
+              placeholder="e.g. 500m row"
+              autoComplete="off"
+              className={`flex-1 ${inputClass}`}
+            />
+            {warmupRows.length > 1 && (
+              <button
+                type="button"
+                onClick={() => setWarmupRows((r) => r.filter((id) => id !== rowId))}
+                aria-label="Remove warmup item"
+                className="shrink-0 rounded-md border border-stone-700 p-2 text-stone-500 transition hover:border-red-400 hover:text-red-400"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
         ))}
         <button
           type="button"
@@ -86,7 +97,7 @@ export default function AssignWorkoutForm({
       <div className="flex flex-col gap-2 border-t border-stone-800 pt-3">
         <p className="text-sm font-medium text-stone-300">Weights</p>
         {weightsRows.map((rowId) => (
-          <div key={rowId} className="flex flex-col gap-2 sm:flex-row">
+          <div key={rowId} className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <div className="w-full sm:flex-1">
               <ExerciseAutocomplete
                 name="weightsExercise"
@@ -131,6 +142,16 @@ export default function AssignWorkoutForm({
                 title="Optional — runs a countdown timer between sets in the workout player"
                 className={`w-full sm:w-24 ${inputClass}`}
               />
+              {weightsRows.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setWeightsRows((r) => r.filter((id) => id !== rowId))}
+                  aria-label="Remove exercise"
+                  className="shrink-0 rounded-md border border-stone-700 p-2 text-stone-500 transition hover:border-red-400 hover:text-red-400"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
             </div>
           </div>
         ))}
@@ -189,6 +210,16 @@ export default function AssignWorkoutForm({
               autoComplete="off"
               className={`w-32 ${inputClass}`}
             />
+            {movementRows.length > 1 && (
+              <button
+                type="button"
+                onClick={() => setMovementRows((r) => r.filter((id) => id !== rowId))}
+                aria-label="Remove movement"
+                className="shrink-0 rounded-md border border-stone-700 p-2 text-stone-500 transition hover:border-red-400 hover:text-red-400"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
           </div>
         ))}
         <button

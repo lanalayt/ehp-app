@@ -30,9 +30,29 @@ export default function ExercisePlayer({
   const [showHistory, setShowHistory] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loggedSets, setLoggedSets] = useState(exercise.existingLogs);
+  const [weightOverride, setWeightOverride] = useState<number | "" | null>(null);
+  const [lastActiveSet, setLastActiveSet] = useState(activeSet);
+
+  // Reset the weight override when the active set changes, instead of a
+  // useEffect — this is the render-time reset React recommends for "state
+  // that depends on a prop," avoiding an extra render pass.
+  if (activeSet !== lastActiveSet) {
+    setLastActiveSet(activeSet);
+    setWeightOverride(null);
+  }
 
   function logByNumber(n: number) {
     return loggedSets.find((l) => l.set_number === n);
+  }
+
+  const defaultWeight = exercise.lastSessionSets[activeSet]?.weight ?? exercise.recommendedWeight ?? null;
+  const weightValue = weightOverride !== null ? weightOverride : (defaultWeight ?? "");
+
+  function adjustWeight(delta: number) {
+    setWeightOverride((w) => {
+      const base = typeof w === "number" ? w : w === "" ? 0 : (defaultWeight ?? 0);
+      return Math.max(0, base + delta);
+    });
   }
 
   async function handleSave(formData: FormData) {
@@ -197,6 +217,10 @@ export default function ExercisePlayer({
                         type="number"
                         step="0.5"
                         name={`weight-${setNum}`}
+                        value={weightValue}
+                        onChange={(e) =>
+                          setWeightOverride(e.target.value === "" ? "" : parseFloat(e.target.value))
+                        }
                         placeholder={
                           lastSet
                             ? String(lastSet.weight)
@@ -206,6 +230,27 @@ export default function ExercisePlayer({
                         }
                         className="w-full min-w-0 rounded-md border border-stone-700 bg-black px-2 py-1 text-center text-sm text-cream outline-none placeholder:text-stone-600 focus:border-gold"
                       />
+                      <div className="col-span-5 flex items-center justify-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => adjustWeight(-5)}
+                          aria-label="Decrease weight by 5"
+                          className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-700 text-lg font-semibold text-cream transition hover:border-gold hover:text-gold"
+                        >
+                          –
+                        </button>
+                        <span className="text-[11px] uppercase tracking-wide text-stone-500">
+                          adjust weight
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => adjustWeight(5)}
+                          aria-label="Increase weight by 5"
+                          className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-700 text-lg font-semibold text-cream transition hover:border-gold hover:text-gold"
+                        >
+                          +
+                        </button>
+                      </div>
                       <button
                         type="submit"
                         disabled={saving}

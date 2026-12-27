@@ -9,7 +9,12 @@ const COACH_TAB_IDS = ["train", "built", "one_on_one", "all"];
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ date?: string | string[]; tab?: string | string[] }>;
+  searchParams: Promise<{
+    date?: string | string[];
+    tab?: string | string[];
+    early?: string | string[];
+    confirmEarly?: string | string[];
+  }>;
 }) {
   const supabase = await createClient();
 
@@ -38,5 +43,12 @@ export default async function DashboardPage({
     return <CoachView tab={tab} />;
   }
 
-  return <AthleteView userId={user.id} date={params.date} />;
+  return (
+    <AthleteView
+      userId={user.id}
+      date={params.date}
+      early={params.early}
+      confirmEarly={params.confirmEarly}
+    />
+  );
 }

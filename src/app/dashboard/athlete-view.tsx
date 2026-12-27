@@ -46,15 +46,22 @@ function effectiveExerciseId(row: HistoryLogRow) {
 export default async function AthleteView({
   userId,
   date: requestedDate,
+  early,
+  confirmEarly,
 }: {
   userId: string;
   date: unknown;
+  early?: unknown;
+  confirmEarly?: unknown;
 }) {
   const supabase = await createClient();
 
   const today = await getToday();
   const date = isDate(requestedDate) ? requestedDate : today;
   const isFuture = date > today;
+  const isEarlyUnlocked = String(early) === "1";
+  const isConfirmingEarly = String(confirmEarly) === "1";
+  const unlocked = !isFuture || isEarlyUnlocked;
 
   // Row level security limits these to the athlete's program and own workouts.
   const [{ data: workouts }, { data: profile }] = await Promise.all([
@@ -238,12 +245,49 @@ export default async function AthleteView({
               <h1 className="font-display mt-1 text-4xl tracking-wide text-cream">
                 {workout.title.toUpperCase()}
               </h1>
-              {isFuture && (
-                <p className="mt-2 text-sm text-stone-400">
-                  Coming up. You can log your sets on the day.
+              {isFuture && !isEarlyUnlocked && (
+                <div className="mt-2">
+                  {isConfirmingEarly ? (
+                    <div className="flex flex-col gap-2 rounded-xl border border-gold/40 bg-gold/10 p-3 text-sm text-cream">
+                      <p>
+                        This workout is scheduled for{" "}
+                        {formatDate(date, { weekday: "long", month: "long", day: "numeric" })}.
+                        Start it today instead?
+                      </p>
+                      <div className="flex gap-4">
+                        <Link
+                          href={`/dashboard?date=${date}&early=1`}
+                          className="font-semibold text-gold underline"
+                        >
+                          Yes, start it now
+                        </Link>
+                        <Link href={`/dashboard?date=${date}`} className="text-stone-400 underline">
+                          Cancel
+                        </Link>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-start gap-1">
+                      <p className="text-sm text-stone-400">
+                        Coming up. You can log your sets on the day.
+                      </p>
+                      <Link
+                        href={`/dashboard?date=${date}&confirmEarly=1`}
+                        className="text-sm font-semibold text-gold underline"
+                      >
+                        Start this workout today instead
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              )}
+              {isFuture && isEarlyUnlocked && (
+                <p className="mt-2 text-sm text-gold">
+                  Starting this early — originally scheduled for{" "}
+                  {formatDate(date, { weekday: "long", month: "long", day: "numeric" })}.
                 </p>
               )}
-              {!isFuture && totalCount > 0 && (
+              {unlocked && totalCount > 0 && (
                 <div className="mt-4">
                   <div className="h-2 w-full overflow-hidden rounded-full bg-stone-800">
                     <div
@@ -373,7 +417,7 @@ export default async function AthleteView({
                           />
                         )}
 
-                        {!isFuture && (
+                        {unlocked && (
                           <>
                             <SetLogger
                               workoutExerciseId={exercise.id}

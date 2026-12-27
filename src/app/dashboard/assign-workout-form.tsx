@@ -116,6 +116,14 @@ export default function AssignWorkoutForm({
                 title="Optional — recommends a weight from the athlete's estimated max for this lift"
                 className={`w-full sm:w-24 ${inputClass}`}
               />
+              <input
+                type="number"
+                step="1"
+                name="weightsRest"
+                placeholder="Rest (sec)"
+                title="Optional — runs a countdown timer between sets in the workout player"
+                className={`w-full sm:w-24 ${inputClass}`}
+              />
             </div>
           </div>
         ))}

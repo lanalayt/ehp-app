@@ -19,6 +19,7 @@ type ExerciseRow = {
   target_reps: string;
   target_weight: string | null;
   target_percent: number | null;
+  rest_seconds: number | null;
   order_index: number;
   exercise_id: string | null;
   substituted_exercise_id: string | null;
@@ -77,7 +78,7 @@ export default async function AthleteView({
     ? await supabase
         .from("workout_exercises")
         .select(
-          "id, workout_id, section, name, target_sets, target_reps, target_weight, target_percent, order_index, exercise_id, substituted_exercise_id, substitute:exercises!workout_exercises_substituted_exercise_id_fkey(name)"
+          "id, workout_id, section, name, target_sets, target_reps, target_weight, target_percent, rest_seconds, order_index, exercise_id, substituted_exercise_id, substitute:exercises!workout_exercises_substituted_exercise_id_fkey(name)"
         )
         .in("workout_id", workoutIds)
         .order("order_index")
@@ -373,6 +374,7 @@ export default async function AthleteView({
                     targetReps: exercise.target_reps,
                     targetWeight: exercise.target_weight,
                     targetPercent: exercise.target_percent,
+                    restSeconds: exercise.rest_seconds,
                     bestMax,
                     recommendedWeight,
                     recentSessions,

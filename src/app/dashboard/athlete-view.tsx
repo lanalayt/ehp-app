@@ -1,65 +1,27 @@
 import Link from "next/link";
-import { Flame, CalendarCheck, ChevronLeft, ChevronRight } from "lucide-react";
+import { Flame, CalendarCheck, ChevronLeft, ChevronRight, Flag, Dumbbell, Timer, Play } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 import { addDays, formatDate, isDate } from "@/lib/dates";
-import { bestEstimatedMax, roundToNearest } from "@/lib/one-rep-max";
-import WorkoutFlow, { type WeightsExerciseData } from "./workout-flow";
+import { getWorkoutPlayerData } from "@/lib/workout-player-data";
+import ExerciseCard from "./exercise-card";
+import ConditioningLogger from "./conditioning-logger";
 
 const dayLink =
   "flex items-center gap-1 rounded-md border border-stone-700 px-3 py-1.5 text-sm font-medium text-cream transition hover:border-gold hover:text-gold";
 
-type ExerciseRow = {
-  id: string;
-  workout_id: string;
-  section: string;
-  name: string;
-  target_sets: number;
-  target_reps: string;
-  target_weight: string | null;
-  target_percent: number | null;
-  rest_seconds: number | null;
-  order_index: number;
-  exercise_id: string | null;
-  substituted_exercise_id: string | null;
-  substitute: { name: string } | null;
-};
-
-type HistoryLogRow = {
-  workout_exercise_id: string;
-  reps_completed: number | null;
-  weight_used: number | null;
-  workout_exercises: {
-    exercise_id: string | null;
-    substituted_exercise_id: string | null;
-    section: string;
-    workouts: { workout_date: string; title: string };
-  };
-};
-
-function effectiveExerciseId(row: HistoryLogRow) {
-  return row.workout_exercises.substituted_exercise_id ?? row.workout_exercises.exercise_id;
-}
-
 export default async function AthleteView({
   userId,
   date: requestedDate,
-  early,
-  confirmEarly,
 }: {
   userId: string;
   date: unknown;
-  early?: unknown;
-  confirmEarly?: unknown;
 }) {
   const supabase = await createClient();
 
   const today = await getToday();
   const date = isDate(requestedDate) ? requestedDate : today;
   const isFuture = date > today;
-  const isEarlyUnlocked = String(early) === "1";
-  const isConfirmingEarly = String(confirmEarly) === "1";
-  const unlocked = !isFuture || isEarlyUnlocked;
 
   // Row level security limits these to the athlete's program and own workouts.
   const [{ data: workouts }, { data: profile }] = await Promise.all([
@@ -70,100 +32,6 @@ export default async function AthleteView({
       .order("created_at"),
     supabase.from("profiles").select("training_program").eq("id", userId).single(),
   ]);
-
-  const workoutIds = (workouts ?? []).map((w) => w.id);
-
-  const { data: exercises } = workoutIds.length
-    ? await supabase
-        .from("workout_exercises")
-        .select(
-          "id, workout_id, section, name, target_sets, target_reps, target_weight, target_percent, rest_seconds, order_index, exercise_id, substituted_exercise_id, substitute:exercises!workout_exercises_substituted_exercise_id_fkey(name)"
-        )
-        .in("workout_id", workoutIds)
-        .order("order_index")
-        .overrideTypes<ExerciseRow[], { merge: false }>()
-    : { data: [] };
-
-  const exerciseIds = (exercises ?? []).map((e) => e.id);
-
-  const exerciseIdsInUse = Array.from(
-    new Set(
-      (exercises ?? [])
-        .filter((e) => e.section === "weights" && e.exercise_id)
-        .map((e) => e.exercise_id as string)
-    )
-  );
-
-  const { data: substituteOptions } = exerciseIdsInUse.length
-    ? await supabase
-        .from("exercise_substitutes")
-        .select(
-          "exercise_id, substitute:exercises!exercise_substitutes_substitute_id_fkey(id, name)"
-        )
-        .in("exercise_id", exerciseIdsInUse)
-        .overrideTypes<
-          { exercise_id: string; substitute: { id: string; name: string } }[],
-          { merge: false }
-        >()
-    : { data: [] };
-
-  const { data: logs } = exerciseIds.length
-    ? await supabase
-        .from("set_logs")
-        .select("workout_exercise_id, set_number, reps_completed, weight_used")
-        .in("workout_exercise_id", exerciseIds)
-        .eq("athlete_id", userId)
-    : { data: [] };
-
-  // Full history (not just today) so "last time" and the recommended-weight
-  // estimate can look further back than whatever's assigned right now.
-  const { data: historyLogs } = await supabase
-    .from("set_logs")
-    .select(
-      "workout_exercise_id, reps_completed, weight_used, workout_exercises!inner(exercise_id, substituted_exercise_id, section, workouts!inner(workout_date, title))"
-    )
-    .eq("athlete_id", userId)
-    .overrideTypes<HistoryLogRow[], { merge: false }>();
-
-  const priorWeightsLogs = (historyLogs ?? []).filter(
-    (l) =>
-      l.workout_exercises.section === "weights" &&
-      l.workout_exercises.workouts.workout_date < date
-  );
-
-  const { data: videos } = exerciseIds.length
-    ? await supabase
-        .from("lift_videos")
-        .select("id, workout_exercise_id, coach_feedback, created_at")
-        .in("workout_exercise_id", exerciseIds)
-        .eq("athlete_id", userId)
-        .order("created_at", { ascending: false })
-    : { data: [] };
-
-  const { data: conditioningBlocks } = workoutIds.length
-    ? await supabase
-        .from("conditioning_blocks")
-        .select("id, workout_id, format, time_cap_minutes, rounds, rest_seconds, notes")
-        .in("workout_id", workoutIds)
-    : { data: [] };
-
-  const blockIds = (conditioningBlocks ?? []).map((b) => b.id);
-
-  const { data: movements } = blockIds.length
-    ? await supabase
-        .from("conditioning_movements")
-        .select("id, conditioning_block_id, name, reps_or_distance, order_index")
-        .in("conditioning_block_id", blockIds)
-        .order("order_index")
-    : { data: [] };
-
-  const { data: conditioningLogs } = blockIds.length
-    ? await supabase
-        .from("conditioning_logs")
-        .select("conditioning_block_id, result")
-        .in("conditioning_block_id", blockIds)
-        .eq("athlete_id", userId)
-    : { data: [] };
 
   return (
     <div className="flex flex-col gap-5">
@@ -192,7 +60,7 @@ export default async function AthleteView({
         </p>
       )}
 
-      {workoutIds.length === 0 && (
+      {(workouts ?? []).length === 0 && (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-stone-800 bg-stone-900 p-10 text-center">
           <Flame className="h-10 w-10 text-gold" />
           <p className="text-xs font-semibold uppercase tracking-wide text-gold">
@@ -209,191 +77,111 @@ export default async function AthleteView({
         </div>
       )}
 
-      {(workouts ?? []).map((workout) => {
-        const workoutExercises = (exercises ?? []).filter(
-          (ex) => ex.workout_id === workout.id
-        );
-        const warmupItems = workoutExercises.filter((ex) => ex.section === "warmup");
-        const weightsItems = workoutExercises.filter((ex) => ex.section === "weights");
-        const conditioningBlock = (conditioningBlocks ?? []).find(
-          (b) => b.workout_id === workout.id
-        );
-        const conditioningBlockMovements = conditioningBlock
-          ? (movements ?? []).filter((m) => m.conditioning_block_id === conditioningBlock.id)
-          : [];
-        const conditioningLog = conditioningBlock
-          ? (conditioningLogs ?? []).find(
-              (l) => l.conditioning_block_id === conditioningBlock.id
-            )
-          : undefined;
+      {await Promise.all(
+        (workouts ?? []).map(async (workout) => {
+          const { warmupItems, weightsExercises, conditioning } = await getWorkoutPlayerData(
+            supabase,
+            userId,
+            workout
+          );
 
-        const totalCount = weightsItems.length + (conditioningBlock ? 1 : 0);
-        const completedCount =
-          weightsItems.filter((ex) =>
-            (logs ?? []).some((l) => l.workout_exercise_id === ex.id)
-          ).length + (conditioningBlock && conditioningLog ? 1 : 0);
-
-        return (
-          <section key={workout.id} className="flex flex-col gap-5">
-            <div className="rounded-2xl border border-stone-800 bg-gradient-to-br from-stone-900 to-black p-6">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-gold">
-                <CalendarCheck className="h-4 w-4" />
-                {formatDate(date, { weekday: "long", month: "long", day: "numeric" })}
-              </div>
-              <h1 className="font-display mt-1 text-4xl tracking-wide text-cream">
-                {workout.title.toUpperCase()}
-              </h1>
-              {isFuture && !isEarlyUnlocked && (
-                <div className="mt-2">
-                  {isConfirmingEarly ? (
-                    <div className="flex flex-col gap-2 rounded-xl border border-gold/40 bg-gold/10 p-3 text-sm text-cream">
-                      <p>
-                        This workout is scheduled for{" "}
-                        {formatDate(date, { weekday: "long", month: "long", day: "numeric" })}.
-                        Start it today instead?
-                      </p>
-                      <div className="flex gap-4">
-                        <Link
-                          href={`/dashboard?date=${date}&early=1`}
-                          className="font-semibold text-gold underline"
-                        >
-                          Yes, start it now
-                        </Link>
-                        <Link href={`/dashboard?date=${date}`} className="text-stone-400 underline">
-                          Cancel
-                        </Link>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-start gap-1">
-                      <p className="text-sm text-stone-400">
-                        Coming up. You can log your sets on the day.
-                      </p>
-                      <Link
-                        href={`/dashboard?date=${date}&confirmEarly=1`}
-                        className="text-sm font-semibold text-gold underline"
-                      >
-                        Start this workout today instead
-                      </Link>
-                    </div>
-                  )}
+          return (
+            <section key={workout.id} className="flex flex-col gap-5">
+              <div className="rounded-2xl border border-stone-800 bg-gradient-to-br from-stone-900 to-black p-6">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-gold">
+                  <CalendarCheck className="h-4 w-4" />
+                  {formatDate(date, { weekday: "long", month: "long", day: "numeric" })}
                 </div>
-              )}
-              {isFuture && isEarlyUnlocked && (
-                <p className="mt-2 text-sm text-gold">
-                  Starting this early — originally scheduled for{" "}
-                  {formatDate(date, { weekday: "long", month: "long", day: "numeric" })}.
-                </p>
-              )}
-              {unlocked && totalCount > 0 && (
-                <div className="mt-4">
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-stone-800">
-                    <div
-                      className="h-full rounded-full bg-gold transition-all"
-                      style={{
-                        width: `${Math.round((completedCount / totalCount) * 100)}%`,
-                      }}
-                    />
-                  </div>
-                  <p className="mt-1 text-xs text-stone-500">
-                    {completedCount}/{totalCount} exercises logged
+                <h1 className="font-display mt-1 text-4xl tracking-wide text-cream">
+                  {workout.title.toUpperCase()}
+                </h1>
+                {workout.notes && <p className="mt-2 text-sm text-stone-400">{workout.notes}</p>}
+                {isFuture && (
+                  <p className="mt-2 text-sm text-stone-400">
+                    Scheduled for {formatDate(date, { weekday: "long", month: "long", day: "numeric" })}.
+                    You can still start it now if you&apos;d like.
                   </p>
+                )}
+              </div>
+
+              <Link
+                href={`/play/${workout.id}`}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gold px-6 py-4 text-lg font-bold text-black shadow-[0_0_25px_rgba(201,159,92,0.4)] transition hover:brightness-110"
+              >
+                <Play className="h-5 w-5" fill="currentColor" />
+                Start Workout
+              </Link>
+
+              {warmupItems.length > 0 && (
+                <div className="rounded-2xl border border-stone-800 bg-stone-900 p-5">
+                  <div className="flex items-center gap-2">
+                    <Flag className="h-4 w-4 text-gold" />
+                    <h2 className="font-display text-lg tracking-wide text-cream">WARMUP</h2>
+                  </div>
+                  <ul className="mt-2 flex flex-col gap-1.5">
+                    {warmupItems.map((item) => (
+                      <li key={item.id} className="flex items-center gap-2 text-sm text-stone-300">
+                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-gold" />
+                        {item.name}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               )}
-            </div>
 
-            <WorkoutFlow
-              unlocked={unlocked}
-              title={workout.title}
-              notes={workout.notes}
-              warmupItems={warmupItems.map((item) => ({ id: item.id, name: item.name }))}
-              conditioning={
-                conditioningBlock
-                  ? {
-                      id: conditioningBlock.id,
-                      format: conditioningBlock.format,
-                      timeCapMinutes: conditioningBlock.time_cap_minutes,
-                      rounds: conditioningBlock.rounds,
-                      restSeconds: conditioningBlock.rest_seconds,
-                      notes: conditioningBlock.notes,
-                      movements: conditioningBlockMovements.map((m) => ({
-                        id: m.id,
-                        name: m.name,
-                        repsOrDistance: m.reps_or_distance,
-                      })),
-                      existingResult: conditioningLog?.result ?? null,
-                    }
-                  : null
-              }
-              weightsExercises={weightsItems.map((exercise): WeightsExerciseData => {
-                  const exerciseVideo = (videos ?? []).find(
-                    (v) => v.workout_exercise_id === exercise.id
-                  );
-                  const substituteChoices = (substituteOptions ?? [])
-                    .filter((s) => s.exercise_id === exercise.exercise_id)
-                    .map((s) => s.substitute);
+              {weightsExercises.length > 0 && (
+                <div className="rounded-2xl border border-stone-800 bg-stone-900 p-5">
+                  <div className="flex items-center gap-2">
+                    <Dumbbell className="h-4 w-4 text-gold" />
+                    <h2 className="font-display text-lg tracking-wide text-cream">WEIGHTS</h2>
+                  </div>
+                  <div className="mt-3 flex flex-col gap-5">
+                    {weightsExercises.map((exercise) => (
+                      <div key={exercise.id} className="border-t border-stone-800 pt-4 first:border-t-0 first:pt-0">
+                        <ExerciseCard exercise={exercise} unlocked />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
-                  const effectiveId = exercise.substituted_exercise_id ?? exercise.exercise_id;
-                  const priorLogs = effectiveId
-                    ? priorWeightsLogs.filter((l) => effectiveExerciseId(l) === effectiveId)
-                    : [];
-                  const bestMax = bestEstimatedMax(
-                    priorLogs.map((l) => ({
-                      reps: l.reps_completed ?? 0,
-                      weight: l.weight_used ?? 0,
-                    }))
-                  );
-                  const recommendedWeight =
-                    exercise.target_percent && bestMax > 0
-                      ? roundToNearest((bestMax * exercise.target_percent) / 100, 5)
-                      : null;
-
-                  const sessionBest = new Map<
-                    string,
-                    { date: string; weight: number; reps: number }
-                  >();
-                  for (const l of priorLogs) {
-                    const weight = l.weight_used ?? 0;
-                    const existing = sessionBest.get(l.workout_exercise_id);
-                    if (!existing || weight > existing.weight) {
-                      sessionBest.set(l.workout_exercise_id, {
-                        date: l.workout_exercises.workouts.workout_date,
-                        weight,
-                        reps: l.reps_completed ?? 0,
-                      });
-                    }
-                  }
-                  const recentSessions = Array.from(sessionBest.values())
-                    .sort((a, b) => b.date.localeCompare(a.date))
-                    .slice(0, 3);
-
-                  return {
-                    id: exercise.id,
-                    displayName: exercise.substitute?.name ?? exercise.name,
-                    originalName: exercise.name,
-                    wasSubstituted: Boolean(exercise.substitute),
-                    targetSets: exercise.target_sets,
-                    targetReps: exercise.target_reps,
-                    targetWeight: exercise.target_weight,
-                    targetPercent: exercise.target_percent,
-                    restSeconds: exercise.rest_seconds,
-                    bestMax,
-                    recommendedWeight,
-                    recentSessions,
-                    substituteChoices: exercise.exercise_id ? substituteChoices : [],
-                    substitutedExerciseId: exercise.substituted_exercise_id,
-                    existingLogs: (logs ?? []).filter(
-                      (l) => l.workout_exercise_id === exercise.id
-                    ),
-                    video: exerciseVideo
-                      ? { coachFeedback: exerciseVideo.coach_feedback }
-                      : null,
-                  };
-                })}
-            />
-          </section>
-        );
-      })}
+              {conditioning && (
+                <div className="rounded-2xl border border-stone-800 bg-stone-900 p-5">
+                  <div className="flex items-center gap-2">
+                    <Timer className="h-4 w-4 text-gold" />
+                    <h2 className="font-display text-lg tracking-wide text-cream">CONDITIONING</h2>
+                  </div>
+                  <p className="mt-1 text-sm font-medium text-gold">{conditioning.format}</p>
+                  <p className="text-sm text-stone-400">
+                    {[
+                      conditioning.timeCapMinutes && `${conditioning.timeCapMinutes} min cap`,
+                      conditioning.rounds && `${conditioning.rounds} rounds`,
+                      conditioning.restSeconds && `${conditioning.restSeconds}s rest`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  <ul className="mt-2 flex flex-col gap-1 text-sm text-stone-300">
+                    {conditioning.movements.map((m) => (
+                      <li key={m.id}>
+                        {m.name}
+                        {m.repsOrDistance ? ` — ${m.repsOrDistance}` : ""}
+                      </li>
+                    ))}
+                  </ul>
+                  {conditioning.notes && (
+                    <p className="mt-2 text-sm text-stone-500">{conditioning.notes}</p>
+                  )}
+                  <ConditioningLogger
+                    conditioningBlockId={conditioning.id}
+                    existingResult={conditioning.existingResult ?? undefined}
+                  />
+                </div>
+              )}
+            </section>
+          );
+        })
+      )}
     </div>
   );
 }

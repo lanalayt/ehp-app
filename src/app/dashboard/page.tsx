@@ -12,8 +12,6 @@ export default async function DashboardPage({
   searchParams: Promise<{
     date?: string | string[];
     tab?: string | string[];
-    early?: string | string[];
-    confirmEarly?: string | string[];
   }>;
 }) {
   const supabase = await createClient();
@@ -43,12 +41,5 @@ export default async function DashboardPage({
     return <CoachView tab={tab} />;
   }
 
-  return (
-    <AthleteView
-      userId={user.id}
-      date={params.date}
-      early={params.early}
-      confirmEarly={params.confirmEarly}
-    />
-  );
+  return <AthleteView userId={user.id} date={params.date} />;
 }

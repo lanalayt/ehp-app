@@ -6,7 +6,7 @@ import { formatDate } from "@/lib/dates";
 import SetLogger from "./set-logger";
 import SubstituteLiftPicker from "./substitute-lift-picker";
 import VideoUploader from "./video-uploader";
-import type { WeightsExerciseData } from "./workout-flow";
+import type { WeightsExerciseData } from "@/lib/workout-player-data";
 
 const actionButton =
   "flex items-center gap-1.5 rounded-full border border-stone-700 px-3 py-1.5 text-xs font-medium text-cream transition hover:border-gold hover:text-gold";

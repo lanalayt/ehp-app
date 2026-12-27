@@ -11,11 +11,13 @@ export default function SetLogger({
   targetSets,
   existingLogs,
   recommendedWeight,
+  targetPercent,
 }: {
   workoutExerciseId: string;
   targetSets: number;
   existingLogs: ExistingLog[];
   recommendedWeight?: number | null;
+  targetPercent?: number | null;
 }) {
   const [saved, setSaved] = useState(false);
 
@@ -39,13 +41,26 @@ export default function SetLogger({
         const existing = logByNumber(setNum);
         return (
           <div key={setNum} className="flex items-center gap-2">
-            <span className="w-14 text-sm text-stone-500">Set {setNum}</span>
+            <span
+              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${
+                existing
+                  ? "border-gold bg-gold text-black"
+                  : "border-stone-700 text-stone-400"
+              }`}
+            >
+              {setNum}
+            </span>
+            {targetPercent && (
+              <span className="rounded-full bg-stone-800 px-2 py-1 text-xs font-semibold text-gold">
+                {targetPercent}%
+              </span>
+            )}
             <input
               type="number"
               name={`reps-${setNum}`}
               placeholder="reps"
               defaultValue={existing?.reps_completed ?? ""}
-              className="w-20 rounded-md border border-stone-700 bg-black px-2 py-1.5 text-sm text-cream outline-none placeholder:text-stone-600 focus:border-gold"
+              className="w-20 rounded-full border border-stone-700 bg-black px-3 py-1.5 text-sm text-cream outline-none placeholder:text-stone-600 focus:border-gold"
             />
             <input
               type="number"
@@ -53,16 +68,16 @@ export default function SetLogger({
               name={`weight-${setNum}`}
               placeholder={recommendedWeight ? String(recommendedWeight) : "weight"}
               defaultValue={existing?.weight_used ?? ""}
-              className="w-24 rounded-md border border-stone-700 bg-black px-2 py-1.5 text-sm text-cream outline-none placeholder:text-stone-600 focus:border-gold"
+              className="w-24 rounded-full border border-stone-700 bg-black px-3 py-1.5 text-sm text-cream outline-none placeholder:text-stone-600 focus:border-gold"
             />
-            {existing && <Check className="h-4 w-4 text-gold" />}
+            {existing && <Check className="h-4 w-4 shrink-0 text-gold" />}
           </div>
         );
       })}
 
       <button
         type="submit"
-        className="mt-1 w-fit rounded-md bg-gold px-4 py-1.5 text-sm font-semibold text-black transition hover:brightness-110"
+        className="mt-1 w-fit rounded-full bg-gold px-4 py-1.5 text-sm font-semibold text-black transition hover:brightness-110"
       >
         Save
       </button>

@@ -1,13 +1,11 @@
 import Link from "next/link";
-import { Dumbbell, Flame, CalendarCheck, ChevronLeft, ChevronRight, Flag, Timer } from "lucide-react";
+import { Flame, CalendarCheck, ChevronLeft, ChevronRight, Flag, Timer } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 import { addDays, formatDate, isDate } from "@/lib/dates";
 import { bestEstimatedMax, roundToNearest } from "@/lib/one-rep-max";
-import SetLogger from "./set-logger";
-import VideoUploader from "./video-uploader";
 import ConditioningLogger from "./conditioning-logger";
-import SubstituteLiftPicker from "./substitute-lift-picker";
+import WeightsSection, { type WeightsExerciseData } from "./weights-section";
 
 const dayLink =
   "flex items-center gap-1 rounded-md border border-stone-700 px-3 py-1.5 text-sm font-medium text-cream transition hover:border-gold hover:text-gold";
@@ -322,137 +320,73 @@ export default async function AthleteView({
             )}
 
             {weightsItems.length > 0 && (
-              <div className="rounded-2xl border border-stone-800 bg-stone-900 p-5">
-                <div className="flex items-center gap-2">
-                  <Dumbbell className="h-4 w-4 text-gold" />
-                  <h2 className="font-display text-lg tracking-wide text-cream">WEIGHTS</h2>
-                </div>
-                <div className="mt-3 flex flex-col gap-5">
-                  {weightsItems.map((exercise) => {
-                    const exerciseVideo = (videos ?? []).find(
-                      (v) => v.workout_exercise_id === exercise.id
-                    );
-                    const substituteChoices = (substituteOptions ?? [])
-                      .filter((s) => s.exercise_id === exercise.exercise_id)
-                      .map((s) => s.substitute);
+              <WeightsSection
+                unlocked={unlocked}
+                exercises={weightsItems.map((exercise): WeightsExerciseData => {
+                  const exerciseVideo = (videos ?? []).find(
+                    (v) => v.workout_exercise_id === exercise.id
+                  );
+                  const substituteChoices = (substituteOptions ?? [])
+                    .filter((s) => s.exercise_id === exercise.exercise_id)
+                    .map((s) => s.substitute);
 
-                    const effectiveId = exercise.substituted_exercise_id ?? exercise.exercise_id;
-                    const priorLogs = effectiveId
-                      ? priorWeightsLogs.filter((l) => effectiveExerciseId(l) === effectiveId)
-                      : [];
-                    const bestMax = bestEstimatedMax(
-                      priorLogs.map((l) => ({
+                  const effectiveId = exercise.substituted_exercise_id ?? exercise.exercise_id;
+                  const priorLogs = effectiveId
+                    ? priorWeightsLogs.filter((l) => effectiveExerciseId(l) === effectiveId)
+                    : [];
+                  const bestMax = bestEstimatedMax(
+                    priorLogs.map((l) => ({
+                      reps: l.reps_completed ?? 0,
+                      weight: l.weight_used ?? 0,
+                    }))
+                  );
+                  const recommendedWeight =
+                    exercise.target_percent && bestMax > 0
+                      ? roundToNearest((bestMax * exercise.target_percent) / 100, 5)
+                      : null;
+
+                  const sessionBest = new Map<
+                    string,
+                    { date: string; weight: number; reps: number }
+                  >();
+                  for (const l of priorLogs) {
+                    const weight = l.weight_used ?? 0;
+                    const existing = sessionBest.get(l.workout_exercise_id);
+                    if (!existing || weight > existing.weight) {
+                      sessionBest.set(l.workout_exercise_id, {
+                        date: l.workout_exercises.workouts.workout_date,
+                        weight,
                         reps: l.reps_completed ?? 0,
-                        weight: l.weight_used ?? 0,
-                      }))
-                    );
-                    const recommendedWeight =
-                      exercise.target_percent && bestMax > 0
-                        ? roundToNearest((bestMax * exercise.target_percent) / 100, 5)
-                        : null;
-
-                    const sessionBest = new Map<
-                      string,
-                      { date: string; weight: number; reps: number }
-                    >();
-                    for (const l of priorLogs) {
-                      const weight = l.weight_used ?? 0;
-                      const existing = sessionBest.get(l.workout_exercise_id);
-                      if (!existing || weight > existing.weight) {
-                        sessionBest.set(l.workout_exercise_id, {
-                          date: l.workout_exercises.workouts.workout_date,
-                          weight,
-                          reps: l.reps_completed ?? 0,
-                        });
-                      }
+                      });
                     }
-                    const recentSessions = Array.from(sessionBest.values())
-                      .sort((a, b) => b.date.localeCompare(a.date))
-                      .slice(0, 3);
+                  }
+                  const recentSessions = Array.from(sessionBest.values())
+                    .sort((a, b) => b.date.localeCompare(a.date))
+                    .slice(0, 3);
 
-                    return (
-                      <div
-                        key={exercise.id}
-                        className="border-t border-stone-800 pt-4 first:border-t-0 first:pt-0"
-                      >
-                        <h3 className="font-medium text-cream">
-                          {exercise.substitute?.name ?? exercise.name}
-                        </h3>
-                        {exercise.substitute && (
-                          <p className="text-xs text-stone-500">
-                            Swapped from {exercise.name}
-                          </p>
-                        )}
-                        <p className="mt-1 text-sm text-stone-400">
-                          {exercise.target_sets} sets × {exercise.target_reps}
-                          {exercise.target_weight ? ` @ ${exercise.target_weight}` : ""}
-                          {exercise.target_percent ? ` @ ${exercise.target_percent}%` : ""}
-                        </p>
-
-                        {recommendedWeight && (
-                          <p className="text-sm text-gold">
-                            Recommended: {recommendedWeight} lb ({exercise.target_percent}% of
-                            est. {Math.round(bestMax)} lb max)
-                          </p>
-                        )}
-
-                        {recentSessions.length > 0 && (
-                          <p className="text-xs text-stone-500">
-                            Last time:{" "}
-                            {recentSessions
-                              .map(
-                                (s) =>
-                                  `${formatDate(s.date, { month: "short", day: "numeric" })} — ${s.weight} lb × ${s.reps}`
-                              )
-                              .join(" · ")}
-                          </p>
-                        )}
-
-                        {exercise.exercise_id && substituteChoices.length > 0 && (
-                          <SubstituteLiftPicker
-                            workoutExerciseId={exercise.id}
-                            originalName={exercise.name}
-                            options={substituteChoices}
-                            currentSubstituteId={exercise.substituted_exercise_id}
-                          />
-                        )}
-
-                        {unlocked && (
-                          <>
-                            <SetLogger
-                              workoutExerciseId={exercise.id}
-                              targetSets={exercise.target_sets}
-                              existingLogs={(logs ?? []).filter(
-                                (l) => l.workout_exercise_id === exercise.id
-                              )}
-                              recommendedWeight={recommendedWeight}
-                            />
-
-                            <div className="mt-4 border-t border-stone-800 pt-4">
-                              <p className="text-sm font-medium text-stone-300">
-                                Upload a lift video
-                              </p>
-                              <VideoUploader workoutExerciseId={exercise.id} />
-                              {exerciseVideo && (
-                                <p className="mt-2 text-sm text-stone-400">
-                                  Video uploaded.{" "}
-                                  {exerciseVideo.coach_feedback ? (
-                                    <span className="block text-cream">
-                                      Coach feedback: {exerciseVideo.coach_feedback}
-                                    </span>
-                                  ) : (
-                                    "Waiting on coach feedback."
-                                  )}
-                                </p>
-                              )}
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+                  return {
+                    id: exercise.id,
+                    displayName: exercise.substitute?.name ?? exercise.name,
+                    originalName: exercise.name,
+                    wasSubstituted: Boolean(exercise.substitute),
+                    targetSets: exercise.target_sets,
+                    targetReps: exercise.target_reps,
+                    targetWeight: exercise.target_weight,
+                    targetPercent: exercise.target_percent,
+                    bestMax,
+                    recommendedWeight,
+                    recentSessions,
+                    substituteChoices: exercise.exercise_id ? substituteChoices : [],
+                    substitutedExerciseId: exercise.substituted_exercise_id,
+                    existingLogs: (logs ?? []).filter(
+                      (l) => l.workout_exercise_id === exercise.id
+                    ),
+                    video: exerciseVideo
+                      ? { coachFeedback: exerciseVideo.coach_feedback }
+                      : null,
+                  };
+                })}
+              />
             )}
 
             {conditioningBlock && (

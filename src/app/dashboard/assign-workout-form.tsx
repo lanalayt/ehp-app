@@ -18,6 +18,7 @@ export default function AssignWorkoutForm({
   const [warmupRows, setWarmupRows] = useState([0]);
   const [weightsRows, setWeightsRows] = useState([0]);
   const [movementRows, setMovementRows] = useState([0]);
+  const [timedRows, setTimedRows] = useState<Record<number, boolean>>({});
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
 
@@ -31,6 +32,7 @@ export default function AssignWorkoutForm({
         setWarmupRows([0]);
         setWeightsRows([0]);
         setMovementRows([0]);
+        setTimedRows({});
       }}
       className="flex flex-col gap-3 rounded-2xl border border-stone-800 bg-stone-900 p-5"
     >
@@ -117,7 +119,7 @@ export default function AssignWorkoutForm({
               <input
                 type="text"
                 name="weightsReps"
-                placeholder="Reps"
+                placeholder={timedRows[rowId] ? "Time (sec)" : "Reps"}
                 className={`w-full sm:w-20 ${inputClass}`}
               />
               <input
@@ -142,6 +144,21 @@ export default function AssignWorkoutForm({
                 title="Optional — runs a countdown timer between sets in the workout player"
                 className={`w-full sm:w-24 ${inputClass}`}
               />
+              <label
+                title="Check if this is a timed set (e.g. plank hold, farmer carry) — the athlete logs time instead of reps"
+                className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-stone-700 px-2 text-xs font-medium text-stone-300"
+              >
+                <input type="hidden" name="weightsTimed" value={timedRows[rowId] ? "true" : "false"} />
+                <input
+                  type="checkbox"
+                  checked={Boolean(timedRows[rowId])}
+                  onChange={(e) =>
+                    setTimedRows((t) => ({ ...t, [rowId]: e.target.checked }))
+                  }
+                  className="accent-gold"
+                />
+                Timed
+              </label>
               {weightsRows.length > 1 && (
                 <button
                   type="button"

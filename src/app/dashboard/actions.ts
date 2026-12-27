@@ -105,6 +105,7 @@ export async function assignWorkout(formData: FormData) {
   const weightsWeight = formData.getAll("weightsWeight") as string[];
   const weightsPercent = formData.getAll("weightsPercent") as string[];
   const weightsRest = formData.getAll("weightsRest") as string[];
+  const weightsTimed = formData.getAll("weightsTimed") as string[];
   const exerciseIdByName = await resolveExerciseIds(supabase, weightsNames);
   const weightsExercises = weightsNames
     .map((name, i) => ({
@@ -117,6 +118,7 @@ export async function assignWorkout(formData: FormData) {
       target_weight: weightsWeight[i] || "",
       target_percent: weightsPercent[i] ? parseFloat(weightsPercent[i]) : null,
       rest_seconds: weightsRest[i] ? parseInt(weightsRest[i], 10) : null,
+      is_timed: weightsTimed[i] === "true",
       order_index: i,
     }))
     .filter((ex) => ex.name.trim() !== "");

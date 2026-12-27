@@ -26,6 +26,7 @@ export type WeightsExerciseData = {
   targetWeight: string | null;
   targetPercent: number | null;
   restSeconds: number | null;
+  isTimed: boolean;
   bestMax: number;
   maxWeight: number;
   recommendedWeight: number | null;
@@ -46,6 +47,7 @@ type ExerciseRow = {
   target_weight: string | null;
   target_percent: number | null;
   rest_seconds: number | null;
+  is_timed: boolean;
   exercise_id: string | null;
   substituted_exercise_id: string | null;
   substitute: { name: string } | null;
@@ -84,7 +86,7 @@ export async function getWorkoutPlayerData(
   const { data: exercises } = await supabase
     .from("workout_exercises")
     .select(
-      "id, section, name, target_sets, target_reps, target_weight, target_percent, rest_seconds, order_index, exercise_id, substituted_exercise_id, substitute:exercises!workout_exercises_substituted_exercise_id_fkey(name)"
+      "id, section, name, target_sets, target_reps, target_weight, target_percent, rest_seconds, is_timed, order_index, exercise_id, substituted_exercise_id, substitute:exercises!workout_exercises_substituted_exercise_id_fkey(name)"
     )
     .eq("workout_id", workout.id)
     .order("order_index")
@@ -255,6 +257,7 @@ export async function getWorkoutPlayerData(
         targetWeight: exercise.target_weight,
         targetPercent: exercise.target_percent,
         restSeconds: exercise.rest_seconds,
+        isTimed: exercise.is_timed,
         bestMax,
         maxWeight,
         recommendedWeight,

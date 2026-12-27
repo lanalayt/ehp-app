@@ -31,14 +31,16 @@ export default function ExercisePlayer({
   const [saving, setSaving] = useState(false);
   const [loggedSets, setLoggedSets] = useState(exercise.existingLogs);
   const [weightOverride, setWeightOverride] = useState<number | "" | null>(null);
+  const [repsOverride, setRepsOverride] = useState<number | "" | null>(null);
   const [lastActiveSet, setLastActiveSet] = useState(activeSet);
 
-  // Reset the weight override when the active set changes, instead of a
+  // Reset the per-set overrides when the active set changes, instead of a
   // useEffect — this is the render-time reset React recommends for "state
   // that depends on a prop," avoiding an extra render pass.
   if (activeSet !== lastActiveSet) {
     setLastActiveSet(activeSet);
     setWeightOverride(null);
+    setRepsOverride(null);
   }
 
   function logByNumber(n: number) {
@@ -47,6 +49,11 @@ export default function ExercisePlayer({
 
   const defaultWeight = exercise.lastSessionSets[activeSet]?.weight ?? exercise.recommendedWeight ?? null;
   const weightValue = weightOverride !== null ? weightOverride : (defaultWeight ?? "");
+
+  const targetRepsNumber = parseInt(exercise.targetReps, 10);
+  const defaultReps =
+    exercise.lastSessionSets[activeSet]?.reps ?? (Number.isNaN(targetRepsNumber) ? null : targetRepsNumber);
+  const repsValue = repsOverride !== null ? repsOverride : (defaultReps ?? "");
 
   function adjustWeight(delta: number) {
     setWeightOverride((w) => {
@@ -164,11 +171,10 @@ export default function ExercisePlayer({
               />
             )}
 
-            <div className="grid grid-cols-[2rem_1fr_1fr_1fr_1fr] items-center gap-2 px-1 text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+            <div className="grid grid-cols-[2rem_1fr_1fr_1fr] items-center gap-2 px-1 text-[10px] font-semibold uppercase tracking-wide text-stone-500">
                 <span />
-                <span className="text-center">Time</span>
                 <span className="text-center">Effort</span>
-                <span className="text-center">Reps</span>
+                <span className="text-center">{exercise.isTimed ? "Time" : "Reps"}</span>
                 <span className="text-center">Weight</span>
               </div>
 
@@ -197,19 +203,21 @@ export default function ExercisePlayer({
                     <form
                       key={setNum}
                       action={handleSave}
-                      className="grid grid-cols-[2rem_1fr_1fr_1fr_1fr] items-center gap-2 rounded-xl border border-gold bg-gold/10 p-2"
+                      className="grid grid-cols-[2rem_1fr_1fr_1fr] items-center gap-2 rounded-xl border border-gold bg-gold/10 p-2"
                     >
                       {numberBadge}
-                      <span className="rounded-md bg-black px-1.5 py-1 text-center text-xs font-semibold text-stone-300">
-                        {exercise.restSeconds ? `${exercise.restSeconds}s` : "–"}
-                      </span>
                       <span className="rounded-md bg-black px-1.5 py-1 text-center text-xs font-semibold text-gold">
                         {exercise.targetPercent ? `${exercise.targetPercent}%` : "–"}
                       </span>
                       <input
                         type="number"
                         name={`reps-${setNum}`}
-                        placeholder={lastSet ? String(lastSet.reps) : "reps"}
+                        value={repsValue}
+                        onChange={(e) =>
+                          setRepsOverride(e.target.value === "" ? "" : parseInt(e.target.value, 10))
+                        }
+                        onFocus={(e) => e.target.select()}
+                        placeholder={exercise.isTimed ? "sec" : "reps"}
                         autoFocus
                         className="w-full min-w-0 rounded-md border border-stone-700 bg-black px-2 py-1 text-center text-sm text-cream outline-none placeholder:text-stone-600 focus:border-gold"
                       />
@@ -221,6 +229,7 @@ export default function ExercisePlayer({
                         onChange={(e) =>
                           setWeightOverride(e.target.value === "" ? "" : parseFloat(e.target.value))
                         }
+                        onFocus={(e) => e.target.select()}
                         placeholder={
                           lastSet
                             ? String(lastSet.weight)
@@ -230,7 +239,7 @@ export default function ExercisePlayer({
                         }
                         className="w-full min-w-0 rounded-md border border-stone-700 bg-black px-2 py-1 text-center text-sm text-cream outline-none placeholder:text-stone-600 focus:border-gold"
                       />
-                      <div className="col-span-5 flex items-center justify-center gap-3">
+                      <div className="col-span-4 flex items-center justify-center gap-3">
                         <button
                           type="button"
                           onClick={() => adjustWeight(-5)}
@@ -254,7 +263,7 @@ export default function ExercisePlayer({
                       <button
                         type="submit"
                         disabled={saving}
-                        className="col-span-5 mt-1 rounded-full bg-gold px-4 py-1.5 text-sm font-semibold text-black transition hover:brightness-110 disabled:opacity-50"
+                        className="col-span-4 mt-1 rounded-full bg-gold px-4 py-1.5 text-sm font-semibold text-black transition hover:brightness-110 disabled:opacity-50"
                       >
                         {saving ? "..." : "Log it"}
                       </button>
@@ -265,22 +274,19 @@ export default function ExercisePlayer({
                 return (
                   <div
                     key={setNum}
-                    className={`grid grid-cols-[2rem_1fr_1fr_1fr_1fr] items-center gap-2 rounded-xl border px-2 py-2 ${
+                    className={`grid grid-cols-[2rem_1fr_1fr_1fr] items-center gap-2 rounded-xl border px-2 py-2 ${
                       isPast
                         ? "border-stone-800 bg-stone-900/50"
                         : "border-stone-800 bg-transparent opacity-60"
                     }`}
                   >
                     {numberBadge}
-                    <span className="text-center text-xs font-medium text-stone-400">
-                      {exercise.restSeconds ? `${exercise.restSeconds}s` : "–"}
-                    </span>
                     <span className="text-center text-xs font-medium text-gold">
                       {exercise.targetPercent ? `${exercise.targetPercent}%` : "–"}
                     </span>
                     <span className="text-center text-sm text-stone-300">
                       {log
-                        ? (log.reps_completed ?? "–")
+                        ? `${log.reps_completed ?? "–"}${exercise.isTimed && log.reps_completed ? "s" : ""}`
                         : (lastSet?.reps ?? exercise.targetReps)}
                     </span>
                     <span className="text-center text-sm text-stone-300">

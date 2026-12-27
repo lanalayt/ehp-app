@@ -54,6 +54,13 @@ export default function AssignWorkoutForm({
         className={inputClass}
       />
 
+      <textarea
+        name="notes"
+        placeholder="Comments for the athlete (optional) — shown on the workout overview"
+        rows={2}
+        className={inputClass}
+      />
+
       <div className="flex flex-col gap-2 border-t border-stone-800 pt-3">
         <p className="text-sm font-medium text-stone-300">Warmup</p>
         {warmupRows.map((rowId) => (

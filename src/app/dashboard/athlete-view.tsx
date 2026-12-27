@@ -65,7 +65,7 @@ export default async function AthleteView({
   const [{ data: workouts }, { data: profile }] = await Promise.all([
     supabase
       .from("workouts")
-      .select("id, title, workout_date")
+      .select("id, title, workout_date, notes")
       .eq("workout_date", date)
       .order("created_at"),
     supabase.from("profiles").select("training_program").eq("id", userId).single(),
@@ -304,6 +304,8 @@ export default async function AthleteView({
 
             <WorkoutFlow
               unlocked={unlocked}
+              title={workout.title}
+              notes={workout.notes}
               warmupItems={warmupItems.map((item) => ({ id: item.id, name: item.name }))}
               conditioning={
                 conditioningBlock

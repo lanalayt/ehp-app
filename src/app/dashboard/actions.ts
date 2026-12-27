@@ -55,6 +55,7 @@ export async function assignWorkout(formData: FormData) {
   const assignTo = String(formData.get("assignTo"));
   const title = String(formData.get("title"));
   const workoutDate = String(formData.get("workoutDate"));
+  const notes = String(formData.get("notes") || "").trim();
 
   const group = groupProgram(assignTo);
 
@@ -80,6 +81,7 @@ export async function assignWorkout(formData: FormData) {
       program_id: program.id,
       title,
       workout_date: workoutDate,
+      notes: notes || null,
     })
     .select("id")
     .single();

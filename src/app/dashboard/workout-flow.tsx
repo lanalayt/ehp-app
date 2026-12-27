@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  Check,
   ChevronLeft,
   ChevronRight,
   Dumbbell,
@@ -47,6 +48,7 @@ export type WeightsExerciseData = {
 };
 
 type Step =
+  | { type: "intro" }
   | { type: "warmup" }
   | { type: "weights"; index: number }
   | { type: "conditioning" };
@@ -57,20 +59,60 @@ const modeButton = (active: boolean) =>
   }`;
 
 function WarmupCard({ items }: { items: WarmupItem[] }) {
+  const [checked, setChecked] = useState<Set<string>>(new Set());
+  const allDone = items.length > 0 && items.every((item) => checked.has(item.id));
+
+  function toggle(id: string) {
+    setChecked((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
   return (
     <div>
       <div className="flex items-center gap-2">
         <Flag className="h-4 w-4 text-gold" />
         <h3 className="font-display text-lg tracking-wide text-cream">WARMUP</h3>
       </div>
-      <ul className="mt-2 flex flex-col gap-1.5">
-        {items.map((item) => (
-          <li key={item.id} className="flex items-center gap-2 text-sm text-stone-300">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-gold" />
-            {item.name}
-          </li>
-        ))}
+      <ul className="mt-2 flex flex-col gap-2">
+        {items.map((item) => {
+          const done = checked.has(item.id);
+          return (
+            <li key={item.id}>
+              <label
+                className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 transition ${
+                  done ? "border-gold bg-gold/10" : "border-stone-800 bg-black"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={done}
+                  onChange={() => toggle(item.id)}
+                  className="sr-only"
+                />
+                <span
+                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
+                    done ? "border-gold bg-gold text-black" : "border-stone-600"
+                  }`}
+                >
+                  {done && <Check className="h-3.5 w-3.5" />}
+                </span>
+                <span className={`text-sm ${done ? "text-cream" : "text-stone-300"}`}>
+                  {item.name}
+                </span>
+              </label>
+            </li>
+          );
+        })}
       </ul>
+      {allDone && (
+        <p className="mt-3 text-sm font-semibold text-gold">
+          All warmup exercises complete — hit Next when you&apos;re ready.
+        </p>
+      )}
     </div>
   );
 }
@@ -117,12 +159,75 @@ function ConditioningCard({
   );
 }
 
+function IntroCard({
+  title,
+  notes,
+  warmupItems,
+  weightsExercises,
+  conditioning,
+  onStart,
+}: {
+  title: string;
+  notes: string | null;
+  warmupItems: WarmupItem[];
+  weightsExercises: WeightsExerciseData[];
+  conditioning: ConditioningData | null;
+  onStart: () => void;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-5 py-4 text-center">
+      <div>
+        <h2 className="font-display text-4xl tracking-wide text-cream">{title.toUpperCase()}</h2>
+        {notes && <p className="mt-2 max-w-sm text-sm text-stone-400">{notes}</p>}
+      </div>
+
+      <div className="w-full max-w-sm text-left">
+        <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-stone-500">
+          Today&apos;s overview
+        </p>
+        <ul className="flex flex-col gap-2 rounded-xl border border-stone-800 bg-black p-4">
+          {warmupItems.length > 0 && (
+            <li className="flex items-center gap-2 text-sm text-stone-300">
+              <Flag className="h-4 w-4 shrink-0 text-gold" />
+              Warmup — {warmupItems.length} item{warmupItems.length === 1 ? "" : "s"}
+            </li>
+          )}
+          {weightsExercises.map((ex) => (
+            <li key={ex.id} className="flex items-center gap-2 text-sm text-stone-300">
+              <Dumbbell className="h-4 w-4 shrink-0 text-gold" />
+              {ex.displayName} — {ex.targetSets} × {ex.targetReps}
+            </li>
+          ))}
+          {conditioning && (
+            <li className="flex items-center gap-2 text-sm text-stone-300">
+              <Timer className="h-4 w-4 shrink-0 text-gold" />
+              Conditioning — {conditioning.format}
+            </li>
+          )}
+        </ul>
+      </div>
+
+      <button
+        type="button"
+        onClick={onStart}
+        className="rounded-full bg-gold px-8 py-3 text-base font-semibold text-black transition hover:brightness-110"
+      >
+        Start Workout
+      </button>
+    </div>
+  );
+}
+
 export default function WorkoutFlow({
+  title,
+  notes,
   warmupItems,
   weightsExercises,
   conditioning,
   unlocked,
 }: {
+  title: string;
+  notes: string | null;
   warmupItems: WarmupItem[];
   weightsExercises: WeightsExerciseData[];
   conditioning: ConditioningData | null;
@@ -132,12 +237,13 @@ export default function WorkoutFlow({
   const [stepIndex, setStepIndex] = useState(0);
 
   const steps: Step[] = [
+    { type: "intro" },
     ...(warmupItems.length > 0 ? [{ type: "warmup" as const }] : []),
     ...weightsExercises.map((_, index) => ({ type: "weights" as const, index })),
     ...(conditioning ? [{ type: "conditioning" as const }] : []),
   ];
 
-  const modeToggle = steps.length > 1 && (
+  const modeToggle = (
     <div className="flex rounded-full border border-stone-700 p-0.5">
       <button type="button" onClick={() => setMode("list")} className={modeButton(mode === "list")}>
         <List className="h-3.5 w-3.5" />
@@ -152,7 +258,7 @@ export default function WorkoutFlow({
         className={modeButton(mode === "play")}
       >
         <Play className="h-3.5 w-3.5" />
-        One at a time
+        Start Workout
       </button>
     </div>
   );
@@ -160,7 +266,7 @@ export default function WorkoutFlow({
   if (mode === "list") {
     return (
       <div className="flex flex-col gap-5">
-        {modeToggle && <div className="flex justify-end">{modeToggle}</div>}
+        <div className="flex justify-end">{modeToggle}</div>
 
         {warmupItems.length > 0 && (
           <div className="rounded-2xl border border-stone-800 bg-stone-900 p-5">
@@ -193,7 +299,8 @@ export default function WorkoutFlow({
     );
   }
 
-  const step = steps[stepIndex];
+  const step = steps[Math.min(stepIndex, steps.length - 1)] ?? steps[0];
+  const isIntro = step.type === "intro";
 
   return (
     <div className="overflow-hidden rounded-2xl border border-stone-800 bg-black">
@@ -205,21 +312,33 @@ export default function WorkoutFlow({
               "repeating-linear-gradient(115deg, var(--gold) 0px, var(--gold) 1px, transparent 1px, transparent 60px)",
           }}
         />
-        <div className="relative h-1 w-full overflow-hidden rounded-full bg-stone-800">
-          <div
-            className="h-full rounded-full bg-gold transition-all"
-            style={{ width: `${((stepIndex + 1) / steps.length) * 100}%` }}
-          />
-        </div>
-        <div className="relative mt-3 flex items-center justify-between">
+        {!isIntro && (
+          <div className="relative h-1 w-full overflow-hidden rounded-full bg-stone-800">
+            <div
+              className="h-full rounded-full bg-gold transition-all"
+              style={{ width: `${(stepIndex / (steps.length - 1)) * 100}%` }}
+            />
+          </div>
+        )}
+        <div className={`relative flex items-center justify-between ${isIntro ? "" : "mt-3"}`}>
           <span className="text-xs font-semibold uppercase tracking-widest text-stone-500">
-            Step {stepIndex + 1} of {steps.length}
+            {isIntro ? "Overview" : `Step ${stepIndex} of ${steps.length - 1}`}
           </span>
           {modeToggle}
         </div>
       </div>
 
       <div className="p-5">
+        {step.type === "intro" && (
+          <IntroCard
+            title={title}
+            notes={notes}
+            warmupItems={warmupItems}
+            weightsExercises={weightsExercises}
+            conditioning={conditioning}
+            onStart={() => setStepIndex(Math.min(1, steps.length - 1))}
+          />
+        )}
         {step.type === "warmup" && <WarmupCard items={warmupItems} />}
         {step.type === "weights" && (
           <ExercisePlayer exercise={weightsExercises[step.index]} unlocked={unlocked} />
@@ -229,26 +348,27 @@ export default function WorkoutFlow({
         )}
       </div>
 
-      <div className="flex items-center justify-between border-t border-stone-800 bg-stone-950 px-5 py-3">
-        <button
-          type="button"
-          onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
-          disabled={stepIndex === 0}
-          className="flex items-center gap-1 text-sm font-medium text-stone-400 transition hover:text-gold disabled:opacity-30"
-        >
-          <ChevronLeft className="h-4 w-4" />
-          Prev
-        </button>
-        <button
-          type="button"
-          onClick={() => setStepIndex((i) => Math.min(steps.length - 1, i + 1))}
-          disabled={stepIndex === steps.length - 1}
-          className="flex items-center gap-1 text-sm font-medium text-stone-400 transition hover:text-gold disabled:opacity-30"
-        >
-          Next
-          <ChevronRight className="h-4 w-4" />
-        </button>
-      </div>
+      {!isIntro && (
+        <div className="flex items-center justify-between border-t border-stone-800 bg-stone-950 px-5 py-3">
+          <button
+            type="button"
+            onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
+            className="flex items-center gap-1 text-sm font-medium text-stone-400 transition hover:text-gold"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            Prev
+          </button>
+          <button
+            type="button"
+            onClick={() => setStepIndex((i) => Math.min(steps.length - 1, i + 1))}
+            disabled={stepIndex === steps.length - 1}
+            className="flex items-center gap-1 text-sm font-medium text-stone-400 transition hover:text-gold disabled:opacity-30"
+          >
+            Next
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

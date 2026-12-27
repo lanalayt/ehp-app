@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { Flame, CalendarCheck, ChevronLeft, ChevronRight, Flag, Dumbbell, Timer, Play } from "lucide-react";
+import { Flame, CalendarCheck, ChevronLeft, ChevronRight, Flag, Dumbbell, Timer, Play, Trophy, Repeat } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 import { addDays, formatDate, isDate } from "@/lib/dates";
 import { getWorkoutPlayerData } from "@/lib/workout-player-data";
+import { repeatWorkout } from "./actions";
 import ExerciseCard from "./exercise-card";
 import ConditioningLogger from "./conditioning-logger";
 
@@ -85,6 +86,16 @@ export default async function AthleteView({
             workout
           );
 
+          const totalVolume = weightsExercises.reduce(
+            (sum, ex) =>
+              sum +
+              ex.existingLogs.reduce((s, l) => s + (l.reps_completed ?? 0) * (l.weight_used ?? 0), 0),
+            0
+          );
+          const totalSets = weightsExercises.reduce((sum, ex) => sum + ex.targetSets, 0);
+          const loggedSets = weightsExercises.reduce((sum, ex) => sum + ex.existingLogs.length, 0);
+          const hasSummary = totalVolume > 0 || loggedSets > 0 || Boolean(conditioning?.existingResult);
+
           return (
             <section key={workout.id} className="flex flex-col gap-5">
               <div className="rounded-2xl border border-stone-800 bg-gradient-to-br from-stone-900 to-black p-6">
@@ -104,12 +115,58 @@ export default async function AthleteView({
                 )}
               </div>
 
+              {hasSummary && (
+                <div className="rounded-2xl border border-gold/30 bg-gold/5 p-5">
+                  <div className="flex items-center gap-2">
+                    <Trophy className="h-4 w-4 text-gold" />
+                    <h2 className="font-display text-lg tracking-wide text-cream">WORKOUT SUMMARY</h2>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-x-8 gap-y-3">
+                    {totalVolume > 0 && (
+                      <div>
+                        <p className="font-display text-2xl leading-none text-gold">
+                          {Math.round(totalVolume).toLocaleString()}
+                        </p>
+                        <p className="mt-1 text-xs text-stone-500">lb moved</p>
+                      </div>
+                    )}
+                    {totalSets > 0 && (
+                      <div>
+                        <p className="font-display text-2xl leading-none text-cream">
+                          {loggedSets}/{totalSets}
+                        </p>
+                        <p className="mt-1 text-xs text-stone-500">sets logged</p>
+                      </div>
+                    )}
+                    {conditioning?.existingResult && (
+                      <div>
+                        <p className="font-display text-2xl leading-none text-cream">
+                          {conditioning.existingResult}
+                        </p>
+                        <p className="mt-1 text-xs text-stone-500">{conditioning.format}</p>
+                      </div>
+                    )}
+                  </div>
+
+                  <form action={repeatWorkout} className="mt-4">
+                    <input type="hidden" name="workoutId" value={workout.id} />
+                    <button
+                      type="submit"
+                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-stone-700 px-4 py-2.5 text-sm font-semibold text-cream transition hover:border-gold hover:text-gold"
+                    >
+                      <Repeat className="h-4 w-4" />
+                      Repeat Workout
+                    </button>
+                  </form>
+                </div>
+              )}
+
               <Link
                 href={`/dashboard/play/${workout.id}`}
                 className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gold px-6 py-4 text-lg font-bold text-black shadow-[0_0_25px_rgba(201,159,92,0.4)] transition hover:brightness-110"
               >
                 <Play className="h-5 w-5" fill="currentColor" />
-                Start Workout
+                {hasSummary ? "Keep Going" : "Start Workout"}
               </Link>
 
               {warmupItems.length > 0 && (

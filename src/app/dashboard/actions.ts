@@ -3,7 +3,9 @@
 import { randomInt } from "node:crypto";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getToday } from "@/lib/today";
 import { TRAINING_PROGRAMS } from "@/lib/training-programs";
 import type { ImportedWorkout } from "@/lib/parse-program";
 
@@ -348,4 +350,20 @@ export async function substituteExercise(
 
   revalidatePath("/dashboard");
   return { error: null };
+}
+
+// Copies a workout's warmup/weights/conditioning into a new workout dated
+// today, then sends the athlete straight into it.
+export async function repeatWorkout(formData: FormData) {
+  const supabase = await createClient();
+  const workoutId = String(formData.get("workoutId"));
+  const today = await getToday();
+
+  const { data: newWorkoutId, error } = await supabase.rpc("repeat_workout", {
+    source_workout_id: workoutId,
+    target_date: today,
+  });
+  if (error) throw new Error(error.message);
+
+  redirect(`/dashboard/play/${newWorkoutId}`);
 }

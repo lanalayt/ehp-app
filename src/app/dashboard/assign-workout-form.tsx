@@ -60,8 +60,9 @@ export default function AssignWorkoutForm({
           <input
             key={rowId}
             type="text"
-            name="warmupName"
+            name="warmupItem"
             placeholder="e.g. 500m row"
+            autoComplete="off"
             className={inputClass}
           />
         ))}
@@ -81,7 +82,7 @@ export default function AssignWorkoutForm({
           <div key={rowId} className="flex flex-col gap-2 sm:flex-row">
             <div className="w-full sm:flex-1">
               <ExerciseAutocomplete
-                name="weightsName"
+                name="weightsExercise"
                 placeholder="Exercise (e.g. Back Squat)"
                 exercises={exercises}
                 className="w-full"
@@ -153,14 +154,16 @@ export default function AssignWorkoutForm({
           <div key={rowId} className="flex gap-2">
             <input
               type="text"
-              name="conditioningMovementName"
+              name="conditioningMovement"
               placeholder="Movement (e.g. Burpees)"
+              autoComplete="off"
               className={`flex-1 ${inputClass}`}
             />
             <input
               type="text"
               name="conditioningMovementReps"
               placeholder="Reps / distance"
+              autoComplete="off"
               className={`w-32 ${inputClass}`}
             />
           </div>

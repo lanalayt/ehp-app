@@ -85,7 +85,7 @@ export async function assignWorkout(formData: FormData) {
     .single();
   if (workoutError) throw new Error(workoutError.message);
 
-  const warmupExercises = (formData.getAll("warmupName") as string[])
+  const warmupExercises = (formData.getAll("warmupItem") as string[])
     .map((name, i) => ({
       workout_id: workout.id,
       section: "warmup",
@@ -97,7 +97,7 @@ export async function assignWorkout(formData: FormData) {
     }))
     .filter((ex) => ex.name.trim() !== "");
 
-  const weightsNames = formData.getAll("weightsName") as string[];
+  const weightsNames = formData.getAll("weightsExercise") as string[];
   const weightsSets = formData.getAll("weightsSets") as string[];
   const weightsReps = formData.getAll("weightsReps") as string[];
   const weightsWeight = formData.getAll("weightsWeight") as string[];
@@ -144,7 +144,7 @@ export async function assignWorkout(formData: FormData) {
       .single();
     if (blockError) throw new Error(blockError.message);
 
-    const movementNames = formData.getAll("conditioningMovementName") as string[];
+    const movementNames = formData.getAll("conditioningMovement") as string[];
     const movementRepsOrDistance = formData.getAll("conditioningMovementReps") as string[];
     const movements = movementNames
       .map((name, i) => ({

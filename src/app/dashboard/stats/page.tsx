@@ -11,6 +11,7 @@ type SetLogRow = {
     name: string;
     section: string;
     workouts: { workout_date: string };
+    substitute: { name: string } | null;
   };
 };
 
@@ -41,7 +42,7 @@ export default async function StatsPage() {
   const { data: logs } = await supabase
     .from("set_logs")
     .select(
-      "reps_completed, weight_used, workout_exercises!inner(name, section, workouts!inner(workout_date))"
+      "reps_completed, weight_used, workout_exercises!inner(name, section, workouts!inner(workout_date), substitute:exercises!workout_exercises_substituted_exercise_id_fkey(name))"
     )
     .eq("athlete_id", user.id)
     .overrideTypes<SetLogRow[], { merge: false }>();
@@ -64,7 +65,7 @@ export default async function StatsPage() {
   for (const l of weightsLogs) {
     const weight = l.weight_used ?? 0;
     if (weight <= 0) continue;
-    const name = l.workout_exercises.name;
+    const name = l.workout_exercises.substitute?.name ?? l.workout_exercises.name;
     const existing = prByExercise.get(name);
     if (!existing || weight > existing.weight) {
       prByExercise.set(name, {

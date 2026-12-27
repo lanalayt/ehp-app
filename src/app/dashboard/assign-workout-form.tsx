@@ -4,12 +4,15 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { assignWorkout } from "./actions";
 import AssignToSelect, { inputClass, type Athlete } from "./assign-to-select";
+import ExerciseAutocomplete from "./exercise-autocomplete";
 
 export default function AssignWorkoutForm({
   athletes,
+  exercises,
   defaultAssignTo = "",
 }: {
   athletes: Athlete[];
+  exercises: string[];
   defaultAssignTo?: string;
 }) {
   const [warmupRows, setWarmupRows] = useState([0]);
@@ -76,12 +79,14 @@ export default function AssignWorkoutForm({
         <p className="text-sm font-medium text-stone-300">Weights</p>
         {weightsRows.map((rowId) => (
           <div key={rowId} className="flex flex-col gap-2 sm:flex-row">
-            <input
-              type="text"
-              name="weightsName"
-              placeholder="Exercise (e.g. Back Squat)"
-              className={`w-full sm:flex-1 ${inputClass}`}
-            />
+            <div className="w-full sm:flex-1">
+              <ExerciseAutocomplete
+                name="weightsName"
+                placeholder="Exercise (e.g. Back Squat)"
+                exercises={exercises}
+                className="w-full"
+              />
+            </div>
             <div className="flex gap-2">
               <input
                 type="number"

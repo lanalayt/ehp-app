@@ -3,6 +3,7 @@ import { Users, Dumbbell, Video as VideoIcon } from "lucide-react";
 import AssignWorkoutForm from "./assign-workout-form";
 import AllWorkoutsSearch, { type WorkoutRow } from "./all-workouts-search";
 import CoachingCodes from "./coaching-codes";
+import ExerciseLibrary, { type ExerciseRow } from "./exercise-library";
 import FeedbackForm from "./feedback-form";
 import UploadProgramForm from "./upload-program-form";
 import { getToday } from "@/lib/today";
@@ -82,6 +83,24 @@ export default async function CoachView({ tab = "train" }: { tab?: string }) {
     .select("code, used_by, used_at")
     .order("created_at", { ascending: false });
 
+  const { data: exerciseRows } = await supabase
+    .from("exercises")
+    .select("id, name")
+    .order("name");
+
+  const { data: substituteRows } = await supabase
+    .from("exercise_substitutes")
+    .select("exercise_id, substitute_id");
+
+  const exerciseLibrary: ExerciseRow[] = (exerciseRows ?? []).map((e) => ({
+    id: e.id,
+    name: e.name,
+    substituteIds: (substituteRows ?? [])
+      .filter((s) => s.exercise_id === e.id)
+      .map((s) => s.substitute_id),
+  }));
+  const exerciseNames = exerciseLibrary.map((e) => e.name);
+
   let allWorkoutRows: WorkoutRow[] = [];
   if (tab === "all") {
     const { data: allBlocks } = await supabase
@@ -152,12 +171,19 @@ export default async function CoachView({ tab = "train" }: { tab?: string }) {
       </div>
 
       {tab === "all" ? (
-        <AllWorkoutsSearch rows={allWorkoutRows} />
+        <>
+          <AllWorkoutsSearch rows={allWorkoutRows} />
+          <ExerciseLibrary exercises={exerciseLibrary} />
+        </>
       ) : (
         <>
           <UploadProgramForm athletes={athleteOptions} defaultAssignTo={defaultAssignTo} />
 
-          <AssignWorkoutForm athletes={athleteOptions} defaultAssignTo={defaultAssignTo} />
+          <AssignWorkoutForm
+            athletes={athleteOptions}
+            exercises={exerciseNames}
+            defaultAssignTo={defaultAssignTo}
+          />
 
           <div className="rounded-2xl border border-stone-800 bg-stone-900 p-5">
             <h2 className="font-display text-xl tracking-wide text-cream">UPCOMING WORKOUTS</h2>

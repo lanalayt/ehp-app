@@ -6,9 +6,24 @@ import { addDays, formatDate, isDate } from "@/lib/dates";
 import SetLogger from "./set-logger";
 import VideoUploader from "./video-uploader";
 import ConditioningLogger from "./conditioning-logger";
+import SubstituteLiftPicker from "./substitute-lift-picker";
 
 const dayLink =
   "flex items-center gap-1 rounded-md border border-stone-700 px-3 py-1.5 text-sm font-medium text-cream transition hover:border-gold hover:text-gold";
+
+type ExerciseRow = {
+  id: string;
+  workout_id: string;
+  section: string;
+  name: string;
+  target_sets: number;
+  target_reps: string;
+  target_weight: string | null;
+  order_index: number;
+  exercise_id: string | null;
+  substituted_exercise_id: string | null;
+  substitute: { name: string } | null;
+};
 
 export default async function AthleteView({
   userId,
@@ -38,12 +53,36 @@ export default async function AthleteView({
   const { data: exercises } = workoutIds.length
     ? await supabase
         .from("workout_exercises")
-        .select("id, workout_id, section, name, target_sets, target_reps, target_weight, order_index")
+        .select(
+          "id, workout_id, section, name, target_sets, target_reps, target_weight, order_index, exercise_id, substituted_exercise_id, substitute:exercises!workout_exercises_substituted_exercise_id_fkey(name)"
+        )
         .in("workout_id", workoutIds)
         .order("order_index")
+        .overrideTypes<ExerciseRow[], { merge: false }>()
     : { data: [] };
 
   const exerciseIds = (exercises ?? []).map((e) => e.id);
+
+  const exerciseIdsInUse = Array.from(
+    new Set(
+      (exercises ?? [])
+        .filter((e) => e.section === "weights" && e.exercise_id)
+        .map((e) => e.exercise_id as string)
+    )
+  );
+
+  const { data: substituteOptions } = exerciseIdsInUse.length
+    ? await supabase
+        .from("exercise_substitutes")
+        .select(
+          "exercise_id, substitute:exercises!exercise_substitutes_substitute_id_fkey(id, name)"
+        )
+        .in("exercise_id", exerciseIdsInUse)
+        .overrideTypes<
+          { exercise_id: string; substitute: { id: string; name: string } }[],
+          { merge: false }
+        >()
+    : { data: [] };
 
   const { data: logs } = exerciseIds.length
     ? await supabase
@@ -215,17 +254,36 @@ export default async function AthleteView({
                     const exerciseVideo = (videos ?? []).find(
                       (v) => v.workout_exercise_id === exercise.id
                     );
+                    const substituteChoices = (substituteOptions ?? [])
+                      .filter((s) => s.exercise_id === exercise.exercise_id)
+                      .map((s) => s.substitute);
 
                     return (
                       <div
                         key={exercise.id}
                         className="border-t border-stone-800 pt-4 first:border-t-0 first:pt-0"
                       >
-                        <h3 className="font-medium text-cream">{exercise.name}</h3>
+                        <h3 className="font-medium text-cream">
+                          {exercise.substitute?.name ?? exercise.name}
+                        </h3>
+                        {exercise.substitute && (
+                          <p className="text-xs text-stone-500">
+                            Swapped from {exercise.name}
+                          </p>
+                        )}
                         <p className="mt-1 text-sm text-stone-400">
                           {exercise.target_sets} sets × {exercise.target_reps}
                           {exercise.target_weight ? ` @ ${exercise.target_weight}` : ""}
                         </p>
+
+                        {exercise.exercise_id && substituteChoices.length > 0 && (
+                          <SubstituteLiftPicker
+                            workoutExerciseId={exercise.id}
+                            originalName={exercise.name}
+                            options={substituteChoices}
+                            currentSubstituteId={exercise.substituted_exercise_id}
+                          />
+                        )}
 
                         {!isFuture && (
                           <>

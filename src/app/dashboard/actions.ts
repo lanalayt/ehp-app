@@ -24,6 +24,27 @@ function groupProgram(assignTo: string) {
   return TRAINING_PROGRAMS.find((p) => p.isGroup && assignTo === `program:${p.id}`);
 }
 
+// Makes sure every one of these names exists in the shared exercise library
+// (creating any that are new), then returns name -> id so callers can link
+// each workout_exercises row to its canonical lift.
+async function resolveExerciseIds(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  names: string[]
+): Promise<Map<string, string>> {
+  const unique = Array.from(new Set(names.map((n) => n.trim()).filter(Boolean)));
+  if (unique.length === 0) return new Map();
+
+  await supabase
+    .from("exercises")
+    .upsert(
+      unique.map((name) => ({ name })),
+      { onConflict: "name", ignoreDuplicates: true }
+    );
+
+  const { data } = await supabase.from("exercises").select("id, name").in("name", unique);
+  return new Map((data ?? []).map((e) => [e.name, e.id]));
+}
+
 export async function assignWorkout(formData: FormData) {
   const supabase = await createClient();
   const {
@@ -80,11 +101,13 @@ export async function assignWorkout(formData: FormData) {
   const weightsSets = formData.getAll("weightsSets") as string[];
   const weightsReps = formData.getAll("weightsReps") as string[];
   const weightsWeight = formData.getAll("weightsWeight") as string[];
+  const exerciseIdByName = await resolveExerciseIds(supabase, weightsNames);
   const weightsExercises = weightsNames
     .map((name, i) => ({
       workout_id: workout.id,
       section: "weights",
       name,
+      exercise_id: exerciseIdByName.get(name.trim()) ?? null,
       target_sets: parseInt(weightsSets[i], 10) || 1,
       target_reps: weightsReps[i] || "",
       target_weight: weightsWeight[i] || "",
@@ -281,4 +304,40 @@ export async function importWorkouts(
 
   revalidatePath("/dashboard");
   return data;
+}
+
+export async function toggleSubstitute(exerciseId: string, substituteId: string, enabled: boolean) {
+  const supabase = await createClient();
+
+  if (enabled) {
+    const { error } = await supabase
+      .from("exercise_substitutes")
+      .insert({ exercise_id: exerciseId, substitute_id: substituteId });
+    if (error && error.code !== "23505") throw new Error(error.message);
+  } else {
+    const { error } = await supabase
+      .from("exercise_substitutes")
+      .delete()
+      .eq("exercise_id", exerciseId)
+      .eq("substitute_id", substituteId);
+    if (error) throw new Error(error.message);
+  }
+
+  revalidatePath("/dashboard");
+}
+
+export async function substituteExercise(
+  workoutExerciseId: string,
+  newExerciseId: string | null
+): Promise<{ error: string | null }> {
+  const supabase = await createClient();
+
+  const { error } = await supabase.rpc("substitute_exercise", {
+    target_workout_exercise_id: workoutExerciseId,
+    new_exercise_id: newExerciseId,
+  });
+  if (error) return { error: error.message };
+
+  revalidatePath("/dashboard");
+  return { error: null };
 }

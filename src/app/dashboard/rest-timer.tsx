@@ -27,45 +27,45 @@ export default function RestTimer({
   const ss = remaining % 60;
 
   return (
-    <div className="flex flex-col items-center gap-4 py-8">
-      <div className="relative flex h-40 w-40 items-center justify-center">
+    <div className="flex items-center gap-3 rounded-xl border border-gold/40 bg-gold/10 px-3 py-2.5">
+      <div className="relative flex h-12 w-12 shrink-0 items-center justify-center">
         <svg className="absolute h-full w-full -rotate-90">
           <circle
-            cx="80"
-            cy="80"
-            r="70"
+            cx="24"
+            cy="24"
+            r="20"
             fill="none"
             stroke="currentColor"
-            strokeWidth="6"
+            strokeWidth="4"
             className="text-stone-800"
           />
           <circle
-            cx="80"
-            cy="80"
-            r="70"
+            cx="24"
+            cy="24"
+            r="20"
             fill="none"
             stroke="currentColor"
-            strokeWidth="6"
+            strokeWidth="4"
             strokeLinecap="round"
-            strokeDasharray={2 * Math.PI * 70}
-            strokeDashoffset={2 * Math.PI * 70 * (1 - progress)}
+            strokeDasharray={2 * Math.PI * 20}
+            strokeDashoffset={2 * Math.PI * 20 * (1 - progress)}
             className="text-gold transition-[stroke-dashoffset] duration-1000 ease-linear"
           />
         </svg>
-        <div className="flex flex-col items-center">
-          <Zap className="h-5 w-5 text-gold" fill="currentColor" />
-          <p className="font-display text-5xl tabular-nums text-cream">
-            {mm}:{String(ss).padStart(2, "0")}
-          </p>
-        </div>
+        <Zap className="h-4 w-4 text-gold" fill="currentColor" />
       </div>
-      <p className="text-xs font-semibold uppercase tracking-widest text-stone-500">Rest</p>
+      <div className="flex-1">
+        <p className="text-[10px] font-semibold uppercase tracking-widest text-stone-500">Rest</p>
+        <p className="font-display text-xl tabular-nums text-cream">
+          {mm}:{String(ss).padStart(2, "0")}
+        </p>
+      </div>
       <button
         type="button"
         onClick={onDone}
-        className="text-sm font-medium text-stone-400 underline hover:text-gold"
+        className="shrink-0 rounded-full border border-stone-700 px-3 py-1.5 text-xs font-semibold text-stone-300 transition hover:border-gold hover:text-gold"
       >
-        Skip rest
+        Skip
       </button>
     </div>
   );

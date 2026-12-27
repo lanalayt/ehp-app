@@ -29,6 +29,7 @@ export type WeightsExerciseData = {
   bestMax: number;
   maxWeight: number;
   recommendedWeight: number | null;
+  lastSessionSets: Record<number, { reps: number; weight: number }>;
   recentSessions: { date: string; weight: number; reps: number }[];
   substituteChoices: { id: string; name: string }[];
   substitutedExerciseId: string | null;
@@ -52,6 +53,7 @@ type ExerciseRow = {
 
 type HistoryLogRow = {
   workout_exercise_id: string;
+  set_number: number;
   reps_completed: number | null;
   weight_used: number | null;
   workout_exercises: {
@@ -122,7 +124,7 @@ export async function getWorkoutPlayerData(
   const { data: historyLogs } = await supabase
     .from("set_logs")
     .select(
-      "workout_exercise_id, reps_completed, weight_used, workout_exercises!inner(exercise_id, substituted_exercise_id, section, workouts!inner(workout_date))"
+      "workout_exercise_id, set_number, reps_completed, weight_used, workout_exercises!inner(exercise_id, substituted_exercise_id, section, workouts!inner(workout_date))"
     )
     .eq("athlete_id", userId)
     .overrideTypes<HistoryLogRow[], { merge: false }>();
@@ -204,6 +206,24 @@ export async function getWorkoutPlayerData(
         }))
       );
       const maxWeight = priorLogs.reduce((max, l) => Math.max(max, l.weight_used ?? 0), 0);
+
+      const lastWorkoutExerciseId = priorLogs.reduce<{ id: string; date: string } | null>(
+        (latest, l) => {
+          const date = l.workout_exercises.workouts.workout_date;
+          return !latest || date > latest.date ? { id: l.workout_exercise_id, date } : latest;
+        },
+        null
+      )?.id;
+      const lastSessionSets: Record<number, { reps: number; weight: number }> = {};
+      for (const l of priorLogs) {
+        if (l.workout_exercise_id === lastWorkoutExerciseId) {
+          lastSessionSets[l.set_number] = {
+            reps: l.reps_completed ?? 0,
+            weight: l.weight_used ?? 0,
+          };
+        }
+      }
+
       const recommendedWeight =
         exercise.target_percent && bestMax > 0
           ? roundToNearest((bestMax * exercise.target_percent) / 100, 5)
@@ -238,6 +258,7 @@ export async function getWorkoutPlayerData(
         bestMax,
         maxWeight,
         recommendedWeight,
+        lastSessionSets,
         recentSessions,
         substituteChoices: exercise.exercise_id ? substituteChoices : [],
         substitutedExerciseId: exercise.substituted_exercise_id,

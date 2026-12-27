@@ -133,17 +133,18 @@ export default function ExercisePlayer({
 
       {unlocked && (
         <div className="mt-5">
-          {resting ? (
-            <RestTimer
-              seconds={exercise.restSeconds ?? 60}
-              onDone={() => {
-                setResting(false);
-                setActiveSet((n) => n + 1);
-              }}
-            />
-          ) : (
-            <div className="flex flex-col gap-1.5">
-              <div className="grid grid-cols-[2rem_1fr_1fr_1fr_1fr] items-center gap-2 px-1 text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+          <div className="flex flex-col gap-1.5">
+            {resting && (
+              <RestTimer
+                seconds={exercise.restSeconds ?? 60}
+                onDone={() => {
+                  setResting(false);
+                  setActiveSet((n) => n + 1);
+                }}
+              />
+            )}
+
+            <div className="grid grid-cols-[2rem_1fr_1fr_1fr_1fr] items-center gap-2 px-1 text-[10px] font-semibold uppercase tracking-wide text-stone-500">
                 <span />
                 <span className="text-center">Time</span>
                 <span className="text-center">Effort</span>
@@ -152,6 +153,7 @@ export default function ExercisePlayer({
               </div>
 
               {Array.from({ length: exercise.targetSets }, (_, i) => i + 1).map((setNum) => {
+                const lastSet = exercise.lastSessionSets[setNum];
                 const log = logByNumber(setNum);
                 const isActive = setNum === activeSet && !log;
                 const isPast = setNum < activeSet || Boolean(log);
@@ -187,7 +189,7 @@ export default function ExercisePlayer({
                       <input
                         type="number"
                         name={`reps-${setNum}`}
-                        placeholder="reps"
+                        placeholder={lastSet ? String(lastSet.reps) : "reps"}
                         autoFocus
                         className="w-full min-w-0 rounded-md border border-stone-700 bg-black px-2 py-1 text-center text-sm text-cream outline-none placeholder:text-stone-600 focus:border-gold"
                       />
@@ -196,7 +198,11 @@ export default function ExercisePlayer({
                         step="0.5"
                         name={`weight-${setNum}`}
                         placeholder={
-                          exercise.recommendedWeight ? String(exercise.recommendedWeight) : "weight"
+                          lastSet
+                            ? String(lastSet.weight)
+                            : exercise.recommendedWeight
+                              ? String(exercise.recommendedWeight)
+                              : "weight"
                         }
                         className="w-full min-w-0 rounded-md border border-stone-700 bg-black px-2 py-1 text-center text-sm text-cream outline-none placeholder:text-stone-600 focus:border-gold"
                       />
@@ -228,10 +234,17 @@ export default function ExercisePlayer({
                       {exercise.targetPercent ? `${exercise.targetPercent}%` : "–"}
                     </span>
                     <span className="text-center text-sm text-stone-300">
-                      {log ? (log.reps_completed ?? "–") : exercise.targetReps}
+                      {log
+                        ? (log.reps_completed ?? "–")
+                        : (lastSet?.reps ?? exercise.targetReps)}
                     </span>
                     <span className="text-center text-sm text-stone-300">
-                      {log ? (log.weight_used ?? "–") : (exercise.targetWeight ?? "–")}
+                      {log
+                        ? (log.weight_used ?? "–")
+                        : (lastSet?.weight ??
+                          exercise.recommendedWeight ??
+                          exercise.targetWeight ??
+                          "–")}
                     </span>
                   </div>
                 );
@@ -242,8 +255,7 @@ export default function ExercisePlayer({
                   All sets logged — nice work.
                 </p>
               )}
-            </div>
-          )}
+          </div>
 
           <div className="mt-4 border-t border-stone-800 pt-4">
             <p className="flex items-center gap-1.5 text-sm font-medium text-stone-300">

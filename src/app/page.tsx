@@ -72,14 +72,7 @@ export default function Home() {
 
       <div className="relative border-t border-stone-900 bg-stone-950 px-6 py-16">
         <div className="mx-auto max-w-5xl">
-          <h2 className="font-display text-4xl tracking-wide text-cream sm:text-5xl">
-            PROMISED LAND / 2027
-          </h2>
-          <p className="mt-2 max-w-xl text-stone-400">
-            A full year of programming, built in named blocks. Here&apos;s the plan.
-          </p>
-
-          <div className="mt-8 grid gap-6 sm:grid-cols-3">
+          <div className="grid gap-6 sm:grid-cols-3">
             <div className="overflow-hidden rounded-2xl border border-stone-800">
               <Image
                 src="/promised-land/cover-v3.jpg"
@@ -104,11 +97,11 @@ export default function Home() {
       </div>
 
       <div className="relative border-t border-stone-900 bg-black px-6 py-16">
-        <div className="mx-auto max-w-5xl">
+        <div className="mx-auto max-w-5xl text-center">
           <h2 className="font-display text-4xl tracking-wide text-cream sm:text-5xl">
             CHOOSE YOUR PROGRAM
           </h2>
-          <p className="mt-2 max-w-xl text-stone-400">
+          <p className="mx-auto mt-2 max-w-xl text-stone-400">
             TRAIN and BUILT are month-to-month group programs. Want workouts built
             just for you? Ask about 1V1 coaching.
           </p>

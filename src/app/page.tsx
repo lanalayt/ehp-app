@@ -72,7 +72,7 @@ export default function Home() {
       <div className="relative border-t border-stone-900 bg-black px-6 py-16">
         <div className="mx-auto max-w-5xl">
           <h2 className="font-display text-4xl tracking-wide text-cream sm:text-5xl">
-            PICK ONE TRACK
+            CHOOSE YOUR PROGRAM
           </h2>
           <p className="mt-2 max-w-xl text-stone-400">
             TRAIN and BUILT are month-to-month group programs. Want workouts built

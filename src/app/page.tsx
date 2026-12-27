@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Zap, TrendingUp, Video, ClipboardList, Mail } from "lucide-react";
 import { TRAINING_PROGRAMS } from "@/lib/training-programs";
+import PromisedLandRotator from "./promised-land-rotator";
 
 const FEATURES = [
   {
@@ -65,6 +66,39 @@ export default function Home() {
             >
               Log in
             </Link>
+          </div>
+        </div>
+      </div>
+
+      <div className="relative border-t border-stone-900 bg-stone-950 px-6 py-16">
+        <div className="mx-auto max-w-5xl">
+          <h2 className="font-display text-4xl tracking-wide text-cream sm:text-5xl">
+            PROMISED LAND / 2027
+          </h2>
+          <p className="mt-2 max-w-xl text-stone-400">
+            A full year of programming, built in named blocks. Here&apos;s the plan.
+          </p>
+
+          <div className="mt-8 grid gap-6 sm:grid-cols-3">
+            <div className="overflow-hidden rounded-2xl border border-stone-800">
+              <Image
+                src="/promised-land/cover.jpg"
+                alt="Promised Land 2027 Training Program"
+                width={1206}
+                height={1265}
+                className="h-auto w-full"
+              />
+            </div>
+            <div className="overflow-hidden rounded-2xl border border-stone-800">
+              <Image
+                src="/promised-land/calendar.jpg"
+                alt="2027 Training Calendar"
+                width={1206}
+                height={1350}
+                className="h-auto w-full"
+              />
+            </div>
+            <PromisedLandRotator />
           </div>
         </div>
       </div>

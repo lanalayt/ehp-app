@@ -10,6 +10,7 @@ import {
   List,
   Play,
   Timer,
+  X,
 } from "lucide-react";
 import ExerciseCard from "./exercise-card";
 import ExercisePlayer from "./exercise-player";
@@ -303,7 +304,7 @@ export default function WorkoutFlow({
   const isIntro = step.type === "intro";
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-stone-800 bg-black">
+    <div className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-black">
       <div className="relative overflow-hidden border-b border-stone-800 bg-gradient-to-br from-stone-900 via-black to-black px-5 pb-4 pt-5">
         <div
           className="pointer-events-none absolute inset-0 opacity-20"
@@ -324,11 +325,17 @@ export default function WorkoutFlow({
           <span className="text-xs font-semibold uppercase tracking-widest text-stone-500">
             {isIntro ? "Overview" : `Step ${stepIndex} of ${steps.length - 1}`}
           </span>
-          {modeToggle}
+          <button
+            type="button"
+            onClick={() => setMode("list")}
+            className="flex items-center gap-1 rounded-full border border-stone-700 p-1.5 text-stone-400 transition hover:border-gold hover:text-gold"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
       </div>
 
-      <div className="p-5">
+      <div className="flex-1 p-5">
         {step.type === "intro" && (
           <IntroCard
             title={title}

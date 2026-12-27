@@ -208,6 +208,10 @@ export async function logSets(formData: FormData) {
 
   const workoutExerciseId = String(formData.get("workoutExerciseId"));
   const setCount = parseInt(String(formData.get("setCount")), 10);
+  // Without these nothing would be saved, so fail loudly instead of silently.
+  if (!formData.get("workoutExerciseId") || !(setCount > 0)) {
+    throw new Error("Missing exercise or set count");
+  }
 
   const rows = [];
   for (let i = 1; i <= setCount; i++) {

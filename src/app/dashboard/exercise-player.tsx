@@ -31,6 +31,7 @@ export default function ExercisePlayer({
   const [showSwap, setShowSwap] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [loggedSets, setLoggedSets] = useState(exercise.existingLogs);
   const [weightOverride, setWeightOverride] = useState<number | "" | null>(null);
   const [repsOverride, setRepsOverride] = useState<number | "" | null>(null);
@@ -66,8 +67,16 @@ export default function ExercisePlayer({
 
   async function handleSave(formData: FormData) {
     setSaving(true);
-    await logSets(formData);
-    setSaving(false);
+    setSaveFailed(false);
+    try {
+      await logSets(formData);
+    } catch {
+      // Leave the set open so the athlete can try again.
+      setSaveFailed(true);
+      return;
+    } finally {
+      setSaving(false);
+    }
 
     const reps = formData.get(`reps-${activeSet}`);
     const weight = formData.get(`weight-${activeSet}`);
@@ -222,6 +231,8 @@ export default function ExercisePlayer({
                       action={handleSave}
                       className="grid grid-cols-[2rem_1fr_1fr_1fr] items-center gap-2 rounded-xl border border-gold bg-gold/10 p-2"
                     >
+                      <input type="hidden" name="workoutExerciseId" value={exercise.id} />
+                      <input type="hidden" name="setCount" value={exercise.targetSets} />
                       {numberBadge}
                       <span className="rounded-md bg-black px-1.5 py-1 text-center text-xs font-semibold text-gold">
                         {exercise.targetPercent ? `${exercise.targetPercent}%` : "–"}
@@ -284,6 +295,11 @@ export default function ExercisePlayer({
                       >
                         {saving ? "..." : "Log it"}
                       </button>
+                      {saveFailed && (
+                        <p role="alert" className="col-span-4 text-center text-xs text-red-400">
+                          Couldn&apos;t save that set. Please try again.
+                        </p>
+                      )}
                     </form>
                   );
                 }

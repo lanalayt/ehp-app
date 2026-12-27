@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 
 export const COACH_TABS = [
   { id: "train", label: "TRAIN" },
@@ -7,19 +10,28 @@ export const COACH_TABS = [
   { id: "all", label: "ALL WORKOUTS" },
 ];
 
-export default function CoachTabs({ active }: { active: string }) {
+export default function CoachTabs() {
+  const searchParams = useSearchParams();
+  const active = searchParams.get("tab") || "train";
+
   return (
-    <nav className="flex gap-6 overflow-x-auto border-b border-stone-800">
-      {COACH_TABS.map(({ id, label }) => (
-        <Link
-          key={id}
-          href={`/dashboard?tab=${id}`}
-          aria-current={active === id ? "page" : undefined}
-          className="whitespace-nowrap border-b-2 border-transparent py-3 text-sm font-medium text-stone-400 transition hover:text-cream aria-[current=page]:border-gold aria-[current=page]:text-cream"
-        >
-          {label}
-        </Link>
-      ))}
+    <nav className="flex flex-wrap gap-2">
+      {COACH_TABS.map(({ id, label }) => {
+        const isActive = active === id;
+        return (
+          <Link
+            key={id}
+            href={`/dashboard?tab=${id}`}
+            className={`whitespace-nowrap rounded-full border px-4 py-1.5 text-xs font-bold tracking-wide transition ${
+              isActive
+                ? "border-gold bg-gold text-black shadow-[0_0_14px_rgba(201,159,92,0.55)]"
+                : "border-stone-700 text-stone-400 hover:border-gold hover:text-gold"
+            }`}
+          >
+            {label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }

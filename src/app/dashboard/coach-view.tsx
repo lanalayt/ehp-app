@@ -2,7 +2,6 @@ import { createClient } from "@/lib/supabase/server";
 import { Users, Dumbbell, Video as VideoIcon } from "lucide-react";
 import AssignWorkoutForm from "./assign-workout-form";
 import AllWorkoutsSearch, { type WorkoutRow } from "./all-workouts-search";
-import CoachTabs from "./coach-tabs";
 import CoachingCodes from "./coaching-codes";
 import FeedbackForm from "./feedback-form";
 import UploadProgramForm from "./upload-program-form";
@@ -135,8 +134,6 @@ export default async function CoachView({ tab = "train" }: { tab?: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <CoachTabs active={tab} />
-
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {stats.map(({ icon: Icon, label, value }) => (
           <div

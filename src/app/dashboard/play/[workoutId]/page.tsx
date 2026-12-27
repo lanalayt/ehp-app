@@ -61,20 +61,11 @@ export default async function PlayPage({
   const arrowButton =
     "flex h-12 w-12 items-center justify-center rounded-full border border-stone-700 bg-black/90 text-stone-300 transition hover:border-gold hover:text-gold sm:h-14 sm:w-14";
 
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold uppercase tracking-widest text-stone-500">
-          {steps.length > 0 ? `Step ${stepIndex + 1} of ${steps.length}` : workout.title}
-        </span>
-        <Link
-          href="/dashboard"
-          className="flex items-center justify-center rounded-full border border-stone-700 p-1.5 text-stone-400 transition hover:border-gold hover:text-gold"
-        >
-          <X className="h-4 w-4" />
-        </Link>
-      </div>
+  const percentComplete =
+    steps.length > 0 ? Math.round(((stepIndex + 1) / steps.length) * 100) : 0;
 
+  return (
+    <div className="flex flex-col gap-4 pb-20">
       {prevHref && (
         <div className="fixed inset-y-0 left-0 z-20 flex items-center pl-3 sm:pl-6">
           <Link href={prevHref} aria-label="Previous" className={arrowButton}>
@@ -130,6 +121,19 @@ export default async function PlayPage({
             />
           </div>
         )}
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between border-t border-stone-800 bg-black/95 px-5 py-3 backdrop-blur">
+        <span className="text-xs font-semibold uppercase tracking-wide text-stone-500">
+          {steps.length > 0 ? `${percentComplete}% Complete` : workout.title}
+        </span>
+        <Link
+          href="/dashboard"
+          aria-label="Exit workout"
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-gold text-black transition hover:brightness-110"
+        >
+          <X className="h-4 w-4" />
+        </Link>
       </div>
     </div>
   );

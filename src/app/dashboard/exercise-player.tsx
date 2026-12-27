@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, History, Repeat, Video as VideoIcon } from "lucide-react";
+import { Check, Dumbbell, History, Repeat, Video as VideoIcon } from "lucide-react";
 import { formatDate } from "@/lib/dates";
 import { logSets } from "./actions";
 import RestTimer from "./rest-timer";
@@ -64,21 +64,38 @@ export default function ExercisePlayer({
 
   return (
     <div>
-      <h3 className="font-display text-3xl tracking-wide text-cream">{exercise.displayName}</h3>
-      {exercise.wasSubstituted && (
-        <p className="text-xs text-stone-500">Swapped from {exercise.originalName}</p>
-      )}
-      <p className="mt-1 text-sm text-stone-400">
-        {exercise.targetSets} sets × {exercise.targetReps}
-        {exercise.targetWeight ? ` @ ${exercise.targetWeight}` : ""}
-        {exercise.targetPercent ? ` @ ${exercise.targetPercent}%` : ""}
-      </p>
-
-      {exercise.bestMax > 0 && (
-        <p className="mt-1 text-sm text-stone-300">
-          Est. 1 Rep Max: <span className="font-semibold text-gold">{Math.round(exercise.bestMax)} lb</span>
-        </p>
-      )}
+      <div className="flex items-start gap-3">
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-stone-700 bg-stone-900">
+          <Dumbbell className="h-6 w-6 text-stone-500" />
+        </div>
+        <div>
+          <h3 className="font-display text-3xl tracking-wide text-cream">{exercise.displayName}</h3>
+          {exercise.wasSubstituted && (
+            <p className="text-xs text-stone-500">Swapped from {exercise.originalName}</p>
+          )}
+          <p className="mt-1 text-sm text-stone-400">
+            {exercise.targetSets} sets × {exercise.targetReps}
+            {exercise.targetWeight ? ` @ ${exercise.targetWeight}` : ""}
+            {exercise.targetPercent ? ` @ ${exercise.targetPercent}%` : ""}
+          </p>
+          {(exercise.maxWeight > 0 || exercise.bestMax > 0) && (
+            <p className="mt-1 text-sm text-stone-300">
+              {exercise.maxWeight > 0 && (
+                <>
+                  Max Weight: <span className="font-semibold text-gold">{Math.round(exercise.maxWeight)} lb</span>
+                  {exercise.bestMax > 0 ? " · " : ""}
+                </>
+              )}
+              {exercise.bestMax > 0 && (
+                <>
+                  Est. 1 Rep Max:{" "}
+                  <span className="font-semibold text-gold">{Math.round(exercise.bestMax)} lb</span>
+                </>
+              )}
+            </p>
+          )}
+        </div>
+      </div>
 
       <div className="mt-3 flex flex-wrap gap-2">
         {exercise.substituteChoices.length > 0 && (
@@ -125,33 +142,54 @@ export default function ExercisePlayer({
               }}
             />
           ) : (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-1.5">
+              <div className="grid grid-cols-[2rem_1fr_1fr_1fr_1fr] items-center gap-2 px-1 text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+                <span />
+                <span className="text-center">Time</span>
+                <span className="text-center">Effort</span>
+                <span className="text-center">Reps</span>
+                <span className="text-center">Weight</span>
+              </div>
+
               {Array.from({ length: exercise.targetSets }, (_, i) => i + 1).map((setNum) => {
                 const log = logByNumber(setNum);
                 const isActive = setNum === activeSet && !log;
                 const isPast = setNum < activeSet || Boolean(log);
+
+                const numberBadge = (
+                  <span
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-sm font-semibold ${
+                      log
+                        ? "border-gold bg-gold text-black"
+                        : isActive
+                          ? "border-gold bg-gold text-black"
+                          : "border-stone-700 text-stone-500"
+                    }`}
+                  >
+                    {log ? <Check className="h-3.5 w-3.5" /> : setNum}
+                  </span>
+                );
 
                 if (isActive) {
                   return (
                     <form
                       key={setNum}
                       action={handleSave}
-                      className="flex items-center gap-2 rounded-xl border border-gold bg-gold/10 p-3"
+                      className="grid grid-cols-[2rem_1fr_1fr_1fr_1fr] items-center gap-2 rounded-xl border border-gold bg-gold/10 p-2"
                     >
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gold text-sm font-bold text-black">
-                        {setNum}
+                      {numberBadge}
+                      <span className="rounded-md bg-black px-1.5 py-1 text-center text-xs font-semibold text-stone-300">
+                        {exercise.restSeconds ? `${exercise.restSeconds}s` : "–"}
                       </span>
-                      {exercise.targetPercent && (
-                        <span className="shrink-0 rounded-full bg-black px-2 py-1 text-xs font-semibold text-gold">
-                          {exercise.targetPercent}%
-                        </span>
-                      )}
+                      <span className="rounded-md bg-black px-1.5 py-1 text-center text-xs font-semibold text-gold">
+                        {exercise.targetPercent ? `${exercise.targetPercent}%` : "–"}
+                      </span>
                       <input
                         type="number"
                         name={`reps-${setNum}`}
                         placeholder="reps"
                         autoFocus
-                        className="w-16 rounded-full border border-stone-700 bg-black px-3 py-1.5 text-sm text-cream outline-none placeholder:text-stone-600 focus:border-gold"
+                        className="w-full min-w-0 rounded-md border border-stone-700 bg-black px-2 py-1 text-center text-sm text-cream outline-none placeholder:text-stone-600 focus:border-gold"
                       />
                       <input
                         type="number"
@@ -160,12 +198,12 @@ export default function ExercisePlayer({
                         placeholder={
                           exercise.recommendedWeight ? String(exercise.recommendedWeight) : "weight"
                         }
-                        className="w-24 rounded-full border border-stone-700 bg-black px-3 py-1.5 text-sm text-cream outline-none placeholder:text-stone-600 focus:border-gold"
+                        className="w-full min-w-0 rounded-md border border-stone-700 bg-black px-2 py-1 text-center text-sm text-cream outline-none placeholder:text-stone-600 focus:border-gold"
                       />
                       <button
                         type="submit"
                         disabled={saving}
-                        className="ml-auto rounded-full bg-gold px-4 py-1.5 text-sm font-semibold text-black transition hover:brightness-110 disabled:opacity-50"
+                        className="col-span-5 mt-1 rounded-full bg-gold px-4 py-1.5 text-sm font-semibold text-black transition hover:brightness-110 disabled:opacity-50"
                       >
                         {saving ? "..." : "Log it"}
                       </button>
@@ -176,32 +214,25 @@ export default function ExercisePlayer({
                 return (
                   <div
                     key={setNum}
-                    className={`flex items-center gap-2 rounded-xl border px-3 py-2 ${
+                    className={`grid grid-cols-[2rem_1fr_1fr_1fr_1fr] items-center gap-2 rounded-xl border px-2 py-2 ${
                       isPast
                         ? "border-stone-800 bg-stone-900/50"
                         : "border-stone-800 bg-transparent opacity-60"
                     }`}
                   >
-                    <span
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-sm font-semibold ${
-                        log ? "border-gold bg-gold text-black" : "border-stone-700 text-stone-500"
-                      }`}
-                    >
-                      {setNum}
+                    {numberBadge}
+                    <span className="text-center text-xs font-medium text-stone-400">
+                      {exercise.restSeconds ? `${exercise.restSeconds}s` : "–"}
                     </span>
-                    {exercise.targetPercent && (
-                      <span className="rounded-full bg-stone-800 px-2 py-1 text-xs font-semibold text-gold">
-                        {exercise.targetPercent}%
-                      </span>
-                    )}
-                    <span className="text-sm text-stone-400">
-                      {log
-                        ? `${log.reps_completed ?? "–"} reps × ${log.weight_used ?? "–"} lb`
-                        : `Target: ${exercise.targetReps}${
-                            exercise.targetWeight ? ` @ ${exercise.targetWeight}` : ""
-                          }`}
+                    <span className="text-center text-xs font-medium text-gold">
+                      {exercise.targetPercent ? `${exercise.targetPercent}%` : "–"}
                     </span>
-                    {log && <Check className="ml-auto h-4 w-4 shrink-0 text-gold" />}
+                    <span className="text-center text-sm text-stone-300">
+                      {log ? (log.reps_completed ?? "–") : exercise.targetReps}
+                    </span>
+                    <span className="text-center text-sm text-stone-300">
+                      {log ? (log.weight_used ?? "–") : (exercise.targetWeight ?? "–")}
+                    </span>
                   </div>
                 );
               })}

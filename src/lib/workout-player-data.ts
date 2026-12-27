@@ -27,6 +27,7 @@ export type WeightsExerciseData = {
   targetPercent: number | null;
   restSeconds: number | null;
   bestMax: number;
+  maxWeight: number;
   recommendedWeight: number | null;
   recentSessions: { date: string; weight: number; reps: number }[];
   substituteChoices: { id: string; name: string }[];
@@ -202,6 +203,7 @@ export async function getWorkoutPlayerData(
           weight: l.weight_used ?? 0,
         }))
       );
+      const maxWeight = priorLogs.reduce((max, l) => Math.max(max, l.weight_used ?? 0), 0);
       const recommendedWeight =
         exercise.target_percent && bestMax > 0
           ? roundToNearest((bestMax * exercise.target_percent) / 100, 5)
@@ -234,6 +236,7 @@ export async function getWorkoutPlayerData(
         targetPercent: exercise.target_percent,
         restSeconds: exercise.rest_seconds,
         bestMax,
+        maxWeight,
         recommendedWeight,
         recentSessions,
         substituteChoices: exercise.exercise_id ? substituteChoices : [],

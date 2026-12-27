@@ -29,7 +29,7 @@ export default function PromisedLandRotator() {
       {BLOCKS.map((block, i) => (
         <Image
           key={block.file}
-          src={`/promised-land/${block.file}.jpg`}
+          src={`/promised-land/${block.file}-v2.jpg`}
           alt={block.label}
           fill
           sizes="(max-width: 768px) 100vw, 400px"

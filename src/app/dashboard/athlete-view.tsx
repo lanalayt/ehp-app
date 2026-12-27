@@ -51,8 +51,6 @@ export default async function AthleteView({
         </Link>
       </div>
 
-      <TrainingBlockCard userId={userId} today={today} />
-
       {profile && !profile.training_program && (
         <p className="rounded-2xl border border-gold/40 bg-gold/10 p-4 text-sm text-cream">
           You haven&apos;t chosen a program yet.{" "}
@@ -134,6 +132,8 @@ export default async function AthleteView({
           );
         })
       )}
+
+      <TrainingBlockCard userId={userId} today={today} />
     </div>
   );
 }

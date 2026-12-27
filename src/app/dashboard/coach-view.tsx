@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { Users, Dumbbell, Video as VideoIcon } from "lucide-react";
+import { Users, Dumbbell, Video as VideoIcon, Pencil } from "lucide-react";
 import AssignWorkoutForm from "./assign-workout-form";
+import DeleteWorkoutButton from "./delete-workout-button";
 import AllWorkoutsSearch, { type WorkoutRow } from "./all-workouts-search";
 import CoachingCodes from "./coaching-codes";
 import ExerciseLibrary, { type ExerciseRow } from "./exercise-library";
@@ -206,8 +208,8 @@ export default async function CoachView({ tab = "train" }: { tab?: string }) {
               {scopedWorkouts.map((w) => {
                 const program = w.programs;
                 return (
-                  <li key={w.id} className="flex items-center justify-between py-2 text-sm">
-                    <span>
+                  <li key={w.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                    <span className="min-w-0">
                       <span className="font-medium text-cream">{w.title}</span>{" "}
                       <span className="text-stone-400">
                         — {program.athlete_id
@@ -215,7 +217,18 @@ export default async function CoachView({ tab = "train" }: { tab?: string }) {
                           : program.name}
                       </span>
                     </span>
-                    <span className="text-stone-500">{w.workout_date}</span>
+                    <span className="flex shrink-0 items-center gap-3">
+                      <span className="text-stone-500">{w.workout_date}</span>
+                      <Link
+                        href={`/dashboard/workouts/${w.id}/edit`}
+                        aria-label={`Edit ${w.title}`}
+                        className="flex items-center gap-1.5 rounded-md border border-stone-700 px-2.5 py-1 text-xs font-medium text-stone-400 transition hover:border-gold hover:text-gold"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Edit
+                      </Link>
+                      <DeleteWorkoutButton workoutId={w.id} workoutTitle={w.title} />
+                    </span>
                   </li>
                 );
               })}

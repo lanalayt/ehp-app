@@ -380,6 +380,216 @@ export async function substituteExercise(
 
 // Copies a workout's warmup/weights/conditioning into a new workout dated
 // today, then sends the athlete straight into it.
+// Deletes a workout entirely (its exercises, conditioning block, logged sets
+// and videos all cascade). RLS already limits this to a coach's own
+// programs, and a group-track workout is one shared row — deleting it
+// removes it for every athlete on that track in one step.
+export async function deleteWorkout(formData: FormData) {
+  const supabase = await createClient();
+  const workoutId = String(formData.get("workoutId"));
+
+  const { error } = await supabase.from("workouts").delete().eq("id", workoutId);
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/dashboard");
+}
+
+// Updates a workout's details and replaces/syncs its warmup, weights and
+// conditioning rows. Same reasoning as deleteWorkout: a group-track workout
+// is one shared row, so editing it updates it for every athlete on that
+// track at once — there's nothing to fan out.
+export async function updateWorkout(formData: FormData) {
+  const supabase = await createClient();
+  const workoutId = String(formData.get("workoutId"));
+  const title = String(formData.get("title"));
+  const workoutDate = String(formData.get("workoutDate"));
+  const notes = String(formData.get("notes") || "").trim();
+
+  const { error: workoutError } = await supabase
+    .from("workouts")
+    .update({ title, workout_date: workoutDate, notes: notes || null })
+    .eq("id", workoutId);
+  if (workoutError) throw new Error(workoutError.message);
+
+  const warmupIds = formData.getAll("warmupId") as string[];
+  const warmupNames = formData.getAll("warmupItem") as string[];
+  const warmupRows = warmupNames
+    .map((name, i) => ({ id: warmupIds[i] || null, name, order_index: i }))
+    .filter((r) => r.name.trim() !== "");
+
+  const weightsIds = formData.getAll("weightsId") as string[];
+  const weightsNames = formData.getAll("weightsExercise") as string[];
+  const weightsSets = formData.getAll("weightsSets") as string[];
+  const weightsReps = formData.getAll("weightsReps") as string[];
+  const weightsWeight = formData.getAll("weightsWeight") as string[];
+  const weightsPercent = formData.getAll("weightsPercent") as string[];
+  const weightsRest = formData.getAll("weightsRest") as string[];
+  const weightsTimed = formData.getAll("weightsTimed") as string[];
+  const exerciseIdByName = await resolveExerciseIds(supabase, weightsNames);
+  const weightsRows = weightsNames
+    .map((name, i) => ({
+      id: weightsIds[i] || null,
+      name,
+      exercise_id: exerciseIdByName.get(name.trim()) ?? null,
+      target_sets: parseInt(weightsSets[i], 10) || 1,
+      target_reps: weightsReps[i] || "",
+      target_weight: weightsWeight[i] || "",
+      target_percent: weightsPercent[i] ? parseFloat(weightsPercent[i]) : null,
+      rest_seconds: weightsRest[i] ? parseInt(weightsRest[i], 10) : null,
+      is_timed: weightsTimed[i] === "true",
+      order_index: i,
+    }))
+    .filter((r) => r.name.trim() !== "");
+
+  const { data: existingExercises } = await supabase
+    .from("workout_exercises")
+    .select("id")
+    .eq("workout_id", workoutId);
+
+  const keptIds = new Set(
+    [...warmupRows, ...weightsRows].map((r) => r.id).filter((id): id is string => Boolean(id))
+  );
+  const idsToDelete = (existingExercises ?? [])
+    .map((e) => e.id)
+    .filter((id) => !keptIds.has(id));
+  if (idsToDelete.length > 0) {
+    await supabase.from("workout_exercises").delete().in("id", idsToDelete);
+  }
+
+  for (const row of warmupRows) {
+    if (row.id) {
+      await supabase
+        .from("workout_exercises")
+        .update({ name: row.name, order_index: row.order_index })
+        .eq("id", row.id);
+    } else {
+      await supabase.from("workout_exercises").insert({
+        workout_id: workoutId,
+        section: "warmup",
+        name: row.name,
+        target_sets: 1,
+        target_reps: "",
+        target_weight: "",
+        order_index: row.order_index,
+      });
+    }
+  }
+
+  for (const row of weightsRows) {
+    if (row.id) {
+      await supabase
+        .from("workout_exercises")
+        .update({
+          name: row.name,
+          exercise_id: row.exercise_id,
+          target_sets: row.target_sets,
+          target_reps: row.target_reps,
+          target_weight: row.target_weight,
+          target_percent: row.target_percent,
+          rest_seconds: row.rest_seconds,
+          is_timed: row.is_timed,
+          order_index: row.order_index,
+        })
+        .eq("id", row.id);
+    } else {
+      await supabase.from("workout_exercises").insert({
+        workout_id: workoutId,
+        section: "weights",
+        name: row.name,
+        exercise_id: row.exercise_id,
+        target_sets: row.target_sets,
+        target_reps: row.target_reps,
+        target_weight: row.target_weight,
+        target_percent: row.target_percent,
+        rest_seconds: row.rest_seconds,
+        is_timed: row.is_timed,
+        order_index: row.order_index,
+      });
+    }
+  }
+
+  const conditioningBlockId = String(formData.get("conditioningBlockId") || "");
+  const conditioningFormat = String(formData.get("conditioningFormat") || "").trim();
+  const timeCap = formData.get("conditioningTimeCap");
+  const rounds = formData.get("conditioningRounds");
+  const rest = formData.get("conditioningRest");
+  const condNotes = String(formData.get("conditioningNotes") || "").trim();
+
+  if (!conditioningFormat) {
+    if (conditioningBlockId) {
+      await supabase.from("conditioning_blocks").delete().eq("id", conditioningBlockId);
+    }
+  } else {
+    let blockId = conditioningBlockId;
+    const blockFields = {
+      format: conditioningFormat,
+      time_cap_minutes: timeCap ? parseInt(String(timeCap), 10) : null,
+      rounds: rounds ? parseInt(String(rounds), 10) : null,
+      rest_seconds: rest ? parseInt(String(rest), 10) : null,
+      notes: condNotes || null,
+    };
+
+    if (blockId) {
+      await supabase.from("conditioning_blocks").update(blockFields).eq("id", blockId);
+    } else {
+      const { data: newBlock, error: blockError } = await supabase
+        .from("conditioning_blocks")
+        .insert({ workout_id: workoutId, ...blockFields })
+        .select("id")
+        .single();
+      if (blockError) throw new Error(blockError.message);
+      blockId = newBlock.id;
+    }
+
+    const movementIds = formData.getAll("movementId") as string[];
+    const movementNames = formData.getAll("conditioningMovement") as string[];
+    const movementReps = formData.getAll("conditioningMovementReps") as string[];
+    const movementRows = movementNames
+      .map((name, i) => ({
+        id: movementIds[i] || null,
+        name,
+        reps_or_distance: movementReps[i] || "",
+        order_index: i,
+      }))
+      .filter((m) => m.name.trim() !== "");
+
+    const { data: existingMovements } = await supabase
+      .from("conditioning_movements")
+      .select("id")
+      .eq("conditioning_block_id", blockId);
+
+    const keptMovementIds = new Set(
+      movementRows.map((m) => m.id).filter((id): id is string => Boolean(id))
+    );
+    const movementIdsToDelete = (existingMovements ?? [])
+      .map((m) => m.id)
+      .filter((id) => !keptMovementIds.has(id));
+    if (movementIdsToDelete.length > 0) {
+      await supabase.from("conditioning_movements").delete().in("id", movementIdsToDelete);
+    }
+
+    for (const m of movementRows) {
+      if (m.id) {
+        await supabase
+          .from("conditioning_movements")
+          .update({ name: m.name, reps_or_distance: m.reps_or_distance, order_index: m.order_index })
+          .eq("id", m.id);
+      } else {
+        await supabase.from("conditioning_movements").insert({
+          conditioning_block_id: blockId,
+          name: m.name,
+          reps_or_distance: m.reps_or_distance,
+          order_index: m.order_index,
+        });
+      }
+    }
+  }
+
+  revalidatePath("/dashboard");
+  const returnTab = String(formData.get("returnTab") || "train");
+  redirect(`/dashboard?tab=${returnTab}`);
+}
+
 export async function repeatWorkout(formData: FormData) {
   const supabase = await createClient();
   const workoutId = String(formData.get("workoutId"));

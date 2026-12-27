@@ -7,14 +7,16 @@ export default function ExerciseAutocomplete({
   name,
   placeholder,
   exercises,
+  defaultValue = "",
   className = "",
 }: {
   name: string;
   placeholder: string;
   exercises: string[];
+  defaultValue?: string;
   className?: string;
 }) {
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(defaultValue);
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 

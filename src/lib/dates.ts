@@ -26,3 +26,10 @@ export function addDays(date: string, days: number) {
 export function formatDate(date: string, options: Intl.DateTimeFormatOptions) {
   return new Date(date).toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
 }
+
+// The Monday of the week containing this date.
+export function startOfWeek(date: string) {
+  const day = new Date(date).getUTCDay();
+  const sinceMonday = (day + 6) % 7;
+  return addDays(date, -sinceMonday);
+}

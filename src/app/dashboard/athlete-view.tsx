@@ -1,11 +1,10 @@
 import Link from "next/link";
-import { Flame, CalendarCheck, ChevronLeft, ChevronRight, Flag, Timer } from "lucide-react";
+import { Flame, CalendarCheck, ChevronLeft, ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 import { addDays, formatDate, isDate } from "@/lib/dates";
 import { bestEstimatedMax, roundToNearest } from "@/lib/one-rep-max";
-import ConditioningLogger from "./conditioning-logger";
-import WeightsSection, { type WeightsExerciseData } from "./weights-section";
+import WorkoutFlow, { type WeightsExerciseData } from "./workout-flow";
 
 const dayLink =
   "flex items-center gap-1 rounded-md border border-stone-700 px-3 py-1.5 text-sm font-medium text-cream transition hover:border-gold hover:text-gold";
@@ -303,27 +302,28 @@ export default async function AthleteView({
               )}
             </div>
 
-            {warmupItems.length > 0 && (
-              <div className="rounded-2xl border border-stone-800 bg-stone-900 p-5">
-                <div className="flex items-center gap-2">
-                  <Flag className="h-4 w-4 text-gold" />
-                  <h2 className="font-display text-lg tracking-wide text-cream">WARMUP</h2>
-                </div>
-                <ul className="mt-2 flex flex-col gap-1.5">
-                  {warmupItems.map((item) => (
-                    <li key={item.id} className="flex items-center gap-2 text-sm text-stone-300">
-                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-gold" />
-                      {item.name}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {weightsItems.length > 0 && (
-              <WeightsSection
-                unlocked={unlocked}
-                exercises={weightsItems.map((exercise): WeightsExerciseData => {
+            <WorkoutFlow
+              unlocked={unlocked}
+              warmupItems={warmupItems.map((item) => ({ id: item.id, name: item.name }))}
+              conditioning={
+                conditioningBlock
+                  ? {
+                      id: conditioningBlock.id,
+                      format: conditioningBlock.format,
+                      timeCapMinutes: conditioningBlock.time_cap_minutes,
+                      rounds: conditioningBlock.rounds,
+                      restSeconds: conditioningBlock.rest_seconds,
+                      notes: conditioningBlock.notes,
+                      movements: conditioningBlockMovements.map((m) => ({
+                        id: m.id,
+                        name: m.name,
+                        repsOrDistance: m.reps_or_distance,
+                      })),
+                      existingResult: conditioningLog?.result ?? null,
+                    }
+                  : null
+              }
+              weightsExercises={weightsItems.map((exercise): WeightsExerciseData => {
                   const exerciseVideo = (videos ?? []).find(
                     (v) => v.workout_exercise_id === exercise.id
                   );
@@ -388,44 +388,7 @@ export default async function AthleteView({
                       : null,
                   };
                 })}
-              />
-            )}
-
-            {conditioningBlock && (
-              <div className="rounded-2xl border border-stone-800 bg-stone-900 p-5">
-                <div className="flex items-center gap-2">
-                  <Timer className="h-4 w-4 text-gold" />
-                  <h2 className="font-display text-lg tracking-wide text-cream">CONDITIONING</h2>
-                </div>
-                <p className="mt-1 text-sm font-medium text-gold">{conditioningBlock.format}</p>
-                <p className="text-sm text-stone-400">
-                  {[
-                    conditioningBlock.time_cap_minutes && `${conditioningBlock.time_cap_minutes} min cap`,
-                    conditioningBlock.rounds && `${conditioningBlock.rounds} rounds`,
-                    conditioningBlock.rest_seconds && `${conditioningBlock.rest_seconds}s rest`,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-                <ul className="mt-2 flex flex-col gap-1 text-sm text-stone-300">
-                  {conditioningBlockMovements.map((m) => (
-                    <li key={m.id}>
-                      {m.name}
-                      {m.reps_or_distance ? ` — ${m.reps_or_distance}` : ""}
-                    </li>
-                  ))}
-                </ul>
-                {conditioningBlock.notes && (
-                  <p className="mt-2 text-sm text-stone-500">{conditioningBlock.notes}</p>
-                )}
-                {!isFuture && (
-                  <ConditioningLogger
-                    conditioningBlockId={conditioningBlock.id}
-                    existingResult={conditioningLog?.result}
-                  />
-                )}
-              </div>
-            )}
+            />
           </section>
         );
       })}

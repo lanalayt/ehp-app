@@ -7,7 +7,7 @@ import { logSets } from "./actions";
 import RestTimer from "./rest-timer";
 import SubstituteLiftPicker from "./substitute-lift-picker";
 import VideoUploader from "./video-uploader";
-import type { WeightsExerciseData } from "./weights-section";
+import type { WeightsExerciseData } from "./workout-flow";
 
 const actionButton =
   "flex items-center gap-1.5 rounded-full border border-stone-700 px-3 py-1.5 text-xs font-medium text-cream transition hover:border-gold hover:text-gold";

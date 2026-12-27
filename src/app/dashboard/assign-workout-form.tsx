@@ -108,6 +108,14 @@ export default function AssignWorkoutForm({
                 placeholder="Weight"
                 className={`w-full sm:w-24 ${inputClass}`}
               />
+              <input
+                type="number"
+                step="1"
+                name="weightsPercent"
+                placeholder="% of max"
+                title="Optional — recommends a weight from the athlete's estimated max for this lift"
+                className={`w-full sm:w-24 ${inputClass}`}
+              />
             </div>
           </div>
         ))}

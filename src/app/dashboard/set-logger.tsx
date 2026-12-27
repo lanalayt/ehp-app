@@ -10,10 +10,12 @@ export default function SetLogger({
   workoutExerciseId,
   targetSets,
   existingLogs,
+  recommendedWeight,
 }: {
   workoutExerciseId: string;
   targetSets: number;
   existingLogs: ExistingLog[];
+  recommendedWeight?: number | null;
 }) {
   const [saved, setSaved] = useState(false);
 
@@ -49,7 +51,7 @@ export default function SetLogger({
               type="number"
               step="0.5"
               name={`weight-${setNum}`}
-              placeholder="weight"
+              placeholder={recommendedWeight ? String(recommendedWeight) : "weight"}
               defaultValue={existing?.weight_used ?? ""}
               className="w-24 rounded-md border border-stone-700 bg-black px-2 py-1.5 text-sm text-cream outline-none placeholder:text-stone-600 focus:border-gold"
             />

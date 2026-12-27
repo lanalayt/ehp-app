@@ -3,6 +3,7 @@ import { Dumbbell, Flame, CalendarCheck, ChevronLeft, ChevronRight, Flag, Timer 
 import { createClient } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 import { addDays, formatDate, isDate } from "@/lib/dates";
+import { bestEstimatedMax, roundToNearest } from "@/lib/one-rep-max";
 import SetLogger from "./set-logger";
 import VideoUploader from "./video-uploader";
 import ConditioningLogger from "./conditioning-logger";
@@ -19,11 +20,28 @@ type ExerciseRow = {
   target_sets: number;
   target_reps: string;
   target_weight: string | null;
+  target_percent: number | null;
   order_index: number;
   exercise_id: string | null;
   substituted_exercise_id: string | null;
   substitute: { name: string } | null;
 };
+
+type HistoryLogRow = {
+  workout_exercise_id: string;
+  reps_completed: number | null;
+  weight_used: number | null;
+  workout_exercises: {
+    exercise_id: string | null;
+    substituted_exercise_id: string | null;
+    section: string;
+    workouts: { workout_date: string; title: string };
+  };
+};
+
+function effectiveExerciseId(row: HistoryLogRow) {
+  return row.workout_exercises.substituted_exercise_id ?? row.workout_exercises.exercise_id;
+}
 
 export default async function AthleteView({
   userId,
@@ -54,7 +72,7 @@ export default async function AthleteView({
     ? await supabase
         .from("workout_exercises")
         .select(
-          "id, workout_id, section, name, target_sets, target_reps, target_weight, order_index, exercise_id, substituted_exercise_id, substitute:exercises!workout_exercises_substituted_exercise_id_fkey(name)"
+          "id, workout_id, section, name, target_sets, target_reps, target_weight, target_percent, order_index, exercise_id, substituted_exercise_id, substitute:exercises!workout_exercises_substituted_exercise_id_fkey(name)"
         )
         .in("workout_id", workoutIds)
         .order("order_index")
@@ -91,6 +109,22 @@ export default async function AthleteView({
         .in("workout_exercise_id", exerciseIds)
         .eq("athlete_id", userId)
     : { data: [] };
+
+  // Full history (not just today) so "last time" and the recommended-weight
+  // estimate can look further back than whatever's assigned right now.
+  const { data: historyLogs } = await supabase
+    .from("set_logs")
+    .select(
+      "workout_exercise_id, reps_completed, weight_used, workout_exercises!inner(exercise_id, substituted_exercise_id, section, workouts!inner(workout_date, title))"
+    )
+    .eq("athlete_id", userId)
+    .overrideTypes<HistoryLogRow[], { merge: false }>();
+
+  const priorWeightsLogs = (historyLogs ?? []).filter(
+    (l) =>
+      l.workout_exercises.section === "weights" &&
+      l.workout_exercises.workouts.workout_date < date
+  );
 
   const { data: videos } = exerciseIds.length
     ? await supabase
@@ -258,6 +292,40 @@ export default async function AthleteView({
                       .filter((s) => s.exercise_id === exercise.exercise_id)
                       .map((s) => s.substitute);
 
+                    const effectiveId = exercise.substituted_exercise_id ?? exercise.exercise_id;
+                    const priorLogs = effectiveId
+                      ? priorWeightsLogs.filter((l) => effectiveExerciseId(l) === effectiveId)
+                      : [];
+                    const bestMax = bestEstimatedMax(
+                      priorLogs.map((l) => ({
+                        reps: l.reps_completed ?? 0,
+                        weight: l.weight_used ?? 0,
+                      }))
+                    );
+                    const recommendedWeight =
+                      exercise.target_percent && bestMax > 0
+                        ? roundToNearest((bestMax * exercise.target_percent) / 100, 5)
+                        : null;
+
+                    const sessionBest = new Map<
+                      string,
+                      { date: string; weight: number; reps: number }
+                    >();
+                    for (const l of priorLogs) {
+                      const weight = l.weight_used ?? 0;
+                      const existing = sessionBest.get(l.workout_exercise_id);
+                      if (!existing || weight > existing.weight) {
+                        sessionBest.set(l.workout_exercise_id, {
+                          date: l.workout_exercises.workouts.workout_date,
+                          weight,
+                          reps: l.reps_completed ?? 0,
+                        });
+                      }
+                    }
+                    const recentSessions = Array.from(sessionBest.values())
+                      .sort((a, b) => b.date.localeCompare(a.date))
+                      .slice(0, 3);
+
                     return (
                       <div
                         key={exercise.id}
@@ -274,7 +342,27 @@ export default async function AthleteView({
                         <p className="mt-1 text-sm text-stone-400">
                           {exercise.target_sets} sets × {exercise.target_reps}
                           {exercise.target_weight ? ` @ ${exercise.target_weight}` : ""}
+                          {exercise.target_percent ? ` @ ${exercise.target_percent}%` : ""}
                         </p>
+
+                        {recommendedWeight && (
+                          <p className="text-sm text-gold">
+                            Recommended: {recommendedWeight} lb ({exercise.target_percent}% of
+                            est. {Math.round(bestMax)} lb max)
+                          </p>
+                        )}
+
+                        {recentSessions.length > 0 && (
+                          <p className="text-xs text-stone-500">
+                            Last time:{" "}
+                            {recentSessions
+                              .map(
+                                (s) =>
+                                  `${formatDate(s.date, { month: "short", day: "numeric" })} — ${s.weight} lb × ${s.reps}`
+                              )
+                              .join(" · ")}
+                          </p>
+                        )}
 
                         {exercise.exercise_id && substituteChoices.length > 0 && (
                           <SubstituteLiftPicker
@@ -293,6 +381,7 @@ export default async function AthleteView({
                               existingLogs={(logs ?? []).filter(
                                 (l) => l.workout_exercise_id === exercise.id
                               )}
+                              recommendedWeight={recommendedWeight}
                             />
 
                             <div className="mt-4 border-t border-stone-800 pt-4">

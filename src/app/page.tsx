@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Zap, TrendingUp, Video, ClipboardList } from "lucide-react";
+import { Zap, TrendingUp, Video, ClipboardList, Mail } from "lucide-react";
+import { TRAINING_PROGRAMS } from "@/lib/training-programs";
 
 const FEATURES = [
   {
@@ -64,6 +65,76 @@ export default function Home() {
             >
               Log in
             </Link>
+          </div>
+        </div>
+      </div>
+
+      <div className="relative border-t border-stone-900 bg-black px-6 py-16">
+        <div className="mx-auto max-w-5xl">
+          <h2 className="font-display text-4xl tracking-wide text-cream sm:text-5xl">
+            PICK ONE TRACK
+          </h2>
+          <p className="mt-2 max-w-xl text-stone-400">
+            TRAIN and BUILT are month-to-month group programs. Want workouts built
+            just for you? Ask about 1V1 coaching.
+          </p>
+
+          <div className="mt-10 grid gap-6 sm:grid-cols-3">
+            {TRAINING_PROGRAMS.map((program) => (
+              <div
+                key={program.id}
+                className="flex flex-col items-center gap-4 rounded-2xl border border-stone-800 bg-stone-950 p-6 text-center"
+              >
+                {program.logo ? (
+                  <Image
+                    src={program.logo}
+                    alt={program.name}
+                    width={710}
+                    height={383}
+                    className="h-auto w-full max-w-48"
+                  />
+                ) : (
+                  <span className="font-display pt-2 text-4xl leading-none tracking-wide text-cream">
+                    {program.name}
+                  </span>
+                )}
+
+                <p className="min-h-16 text-sm leading-relaxed text-stone-400">
+                  {program.description}
+                  {program.reference && (
+                    <span className="mt-1 block text-gold">{program.reference}</span>
+                  )}
+                </p>
+
+                {program.price ? (
+                  <p className="font-display text-3xl text-cream">
+                    {program.price.split("/")[0]}
+                    <span className="font-sans text-sm font-normal text-stone-400">
+                      /{program.price.split("/")[1]}
+                    </span>
+                  </p>
+                ) : (
+                  <p className="text-sm text-stone-400">Contact for pricing</p>
+                )}
+
+                {program.contactEmail ? (
+                  <a
+                    href={`mailto:${program.contactEmail}?subject=1V1 Coaching`}
+                    className="flex items-center gap-2 rounded-md border border-stone-700 px-5 py-2.5 font-semibold text-cream transition hover:border-gold hover:text-gold"
+                  >
+                    <Mail className="h-4 w-4" />
+                    Email for info
+                  </a>
+                ) : (
+                  <Link
+                    href="/signup"
+                    className="rounded-md bg-gold px-5 py-2.5 font-semibold text-black transition hover:brightness-110"
+                  >
+                    Get started
+                  </Link>
+                )}
+              </div>
+            ))}
           </div>
         </div>
       </div>

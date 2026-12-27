@@ -8,6 +8,9 @@ export type TrainingProgram = {
   // Group programs share one calendar: every athlete on it gets the same
   // workout on the same date. Otherwise the coach assigns workouts per athlete.
   isGroup: boolean;
+  price?: string;
+  // Shown instead of a price when the program is inquire-only (e.g. 1V1).
+  contactEmail?: string;
 };
 
 export const TRAINING_PROGRAMS: TrainingProgram[] = [
@@ -18,6 +21,7 @@ export const TRAINING_PROGRAMS: TrainingProgram[] = [
     description: "“…the sword of the Spirit, which is the word of God.”",
     reference: "Ephesians 6:17",
     isGroup: true,
+    price: "$30/month",
   },
   {
     id: "built",
@@ -27,12 +31,14 @@ export const TRAINING_PROGRAMS: TrainingProgram[] = [
       "“Is not my word like fire, declares the LORD, and like a hammer that breaks the rock in pieces?”",
     reference: "Jeremiah 23:29",
     isGroup: true,
+    price: "$30/month",
   },
   {
     id: "one_on_one",
     name: "1V1 COACHING",
     description: "Workouts your coach builds just for you. Needs a referral code.",
     isGroup: false,
+    contactEmail: "trevorflorendo@gmail.com",
   },
 ];
 

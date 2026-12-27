@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { Calendar } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, formatDate, startOfWeek } from "@/lib/dates";
-import { currentTrainingBlock } from "@/lib/promised-land-blocks";
+import { displayTrainingBlock } from "@/lib/promised-land-blocks";
 
 type SetLogRow = { workout_exercises: { section: string; workouts: { workout_date: string } } };
 type ConditioningLogRow = { conditioning_blocks: { workouts: { workout_date: string } } };
@@ -16,8 +16,9 @@ export default async function TrainingBlockCard({
   userId: string;
   today: string;
 }) {
-  const block = currentTrainingBlock(today);
+  const block = displayTrainingBlock(today);
   if (!block) return null;
+  const notStarted = today < block.start;
 
   const supabase = await createClient();
 
@@ -60,9 +61,16 @@ export default async function TrainingBlockCard({
       </div>
       <p className="text-sm text-stone-400">
         {formatDate(block.start, { month: "short", day: "numeric" })} –{" "}
-        {formatDate(block.end, { month: "short", day: "numeric" })} ·{" "}
-        <span className="font-semibold text-gold">{activeDates.size}</span> day
-        {activeDates.size === 1 ? "" : "s"} worked out
+        {formatDate(block.end, { month: "short", day: "numeric" })}
+        {notStarted ? (
+          <> · Starts {formatDate(block.start, { month: "long", day: "numeric" })}</>
+        ) : (
+          <>
+            {" "}
+            · <span className="font-semibold text-gold">{activeDates.size}</span> day
+            {activeDates.size === 1 ? "" : "s"} worked out
+          </>
+        )}
       </p>
 
       <div className="mt-4 overflow-x-auto">

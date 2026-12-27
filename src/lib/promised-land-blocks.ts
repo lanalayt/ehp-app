@@ -27,3 +27,14 @@ export const PROMISED_LAND_BLOCKS: TrainingBlock[] = [
 export function currentTrainingBlock(today: string): TrainingBlock | null {
   return PROMISED_LAND_BLOCKS.find((b) => today >= b.start && today <= b.end) ?? null;
 }
+
+// Always shows something while the program is relevant: the block
+// containing today, or the very first block if the program hasn't started
+// yet. Null only once the whole program is over.
+export function displayTrainingBlock(today: string): TrainingBlock | null {
+  const active = currentTrainingBlock(today);
+  if (active) return active;
+  const first = PROMISED_LAND_BLOCKS[0];
+  if (today < first.start) return first;
+  return null;
+}

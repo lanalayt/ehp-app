@@ -1,6 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { Users, Dumbbell, Video as VideoIcon } from "lucide-react";
 import AssignWorkoutForm from "./assign-workout-form";
+import AllWorkoutsSearch, { type WorkoutRow } from "./all-workouts-search";
+import CoachTabs from "./coach-tabs";
 import CoachingCodes from "./coaching-codes";
 import FeedbackForm from "./feedback-form";
 import UploadProgramForm from "./upload-program-form";
@@ -11,7 +13,7 @@ type UpcomingWorkout = {
   id: string;
   title: string;
   workout_date: string;
-  programs: { name: string; athlete_id: string | null };
+  programs: { name: string; athlete_id: string | null; track: string | null };
 };
 
 type LiftVideo = {
@@ -22,7 +24,7 @@ type LiftVideo = {
   workout_exercises: { name: string; workouts: { title: string } };
 };
 
-export default async function CoachView() {
+export default async function CoachView({ tab = "train" }: { tab?: string }) {
   const supabase = await createClient();
 
   const { data: athletes } = await supabase
@@ -54,11 +56,15 @@ export default async function CoachView() {
 
   const { data: workouts } = await supabase
     .from("workouts")
-    .select("id, title, workout_date, programs!inner(name, athlete_id)")
+    .select("id, title, workout_date, programs!inner(name, athlete_id, track)")
     .gte("workout_date", today)
     .order("workout_date")
     .limit(100)
     .overrideTypes<UpcomingWorkout[], { merge: false }>();
+
+  const scopedWorkouts = (workouts ?? []).filter((w) =>
+    tab === "one_on_one" ? w.programs.track === null : w.programs.track === tab
+  );
 
   const { count: workoutCount } = await supabase
     .from("workouts")
@@ -77,6 +83,37 @@ export default async function CoachView() {
     .select("code, used_by, used_at")
     .order("created_at", { ascending: false });
 
+  let allWorkoutRows: WorkoutRow[] = [];
+  if (tab === "all") {
+    const { data: allBlocks } = await supabase
+      .from("conditioning_blocks")
+      .select(
+        "id, format, workouts!inner(id, title, workout_date, programs!inner(name, athlete_id, track)), conditioning_movements(name)"
+      )
+      .order("created_at", { ascending: false })
+      .limit(500)
+      .overrideTypes<
+        {
+          id: string;
+          format: string;
+          workouts: UpcomingWorkout;
+          conditioning_movements: { name: string }[];
+        }[],
+        { merge: false }
+      >();
+
+    allWorkoutRows = (allBlocks ?? []).map((b) => ({
+      id: b.id,
+      title: b.workouts.title,
+      date: b.workouts.workout_date,
+      format: b.format,
+      assignee: b.workouts.programs.athlete_id
+        ? athleteNameById.get(b.workouts.programs.athlete_id) || "athlete"
+        : b.workouts.programs.name,
+      movements: b.conditioning_movements.map((m) => m.name),
+    }));
+  }
+
   const videosWithUrls = await Promise.all(
     (videos ?? []).map(async (v) => {
       const { data: signed } = await supabase.storage
@@ -94,8 +131,12 @@ export default async function CoachView() {
     { icon: VideoIcon, label: "Videos awaiting feedback", value: pendingFeedbackCount },
   ];
 
+  const defaultAssignTo = tab === "train" || tab === "built" ? `program:${tab}` : "";
+
   return (
     <div className="flex flex-col gap-6">
+      <CoachTabs active={tab} />
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {stats.map(({ icon: Icon, label, value }) => (
           <div
@@ -113,44 +154,52 @@ export default async function CoachView() {
         ))}
       </div>
 
-      <UploadProgramForm athletes={athleteOptions} />
+      {tab === "all" ? (
+        <AllWorkoutsSearch rows={allWorkoutRows} />
+      ) : (
+        <>
+          <UploadProgramForm athletes={athleteOptions} defaultAssignTo={defaultAssignTo} />
 
-      <AssignWorkoutForm athletes={athleteOptions} />
+          <AssignWorkoutForm athletes={athleteOptions} defaultAssignTo={defaultAssignTo} />
 
-      <CoachingCodes
-        codes={(codes ?? []).map((c) => ({
-          code: c.code,
-          used: c.used_at !== null,
-          usedBy: athleteNameById.get(c.used_by) ?? null,
-        }))}
-      />
+          <div className="rounded-2xl border border-stone-800 bg-stone-900 p-5">
+            <h2 className="font-display text-xl tracking-wide text-cream">UPCOMING WORKOUTS</h2>
+            {scopedWorkouts.length === 0 && (
+              <p className="mt-2 text-sm text-stone-400">
+                Nothing coming up. Upload a program or assign a workout above.
+              </p>
+            )}
+            <ul className="mt-3 flex max-h-96 flex-col divide-y divide-stone-800 overflow-y-auto">
+              {scopedWorkouts.map((w) => {
+                const program = w.programs;
+                return (
+                  <li key={w.id} className="flex items-center justify-between py-2 text-sm">
+                    <span>
+                      <span className="font-medium text-cream">{w.title}</span>{" "}
+                      <span className="text-stone-400">
+                        — {program.athlete_id
+                          ? athleteNameById.get(program.athlete_id) || "athlete"
+                          : program.name}
+                      </span>
+                    </span>
+                    <span className="text-stone-500">{w.workout_date}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </>
+      )}
 
-      <div className="rounded-2xl border border-stone-800 bg-stone-900 p-5">
-        <h2 className="font-display text-xl tracking-wide text-cream">UPCOMING WORKOUTS</h2>
-        {(workouts ?? []).length === 0 && (
-          <p className="mt-2 text-sm text-stone-400">
-            Nothing coming up. Upload a program or assign a workout above.
-          </p>
-        )}
-        <ul className="mt-3 flex max-h-96 flex-col divide-y divide-stone-800 overflow-y-auto">
-          {(workouts ?? []).map((w) => {
-            const program = w.programs;
-            return (
-              <li key={w.id} className="flex items-center justify-between py-2 text-sm">
-                <span>
-                  <span className="font-medium text-cream">{w.title}</span>{" "}
-                  <span className="text-stone-400">
-                    — {program.athlete_id
-                      ? athleteNameById.get(program.athlete_id) || "athlete"
-                      : program.name}
-                  </span>
-                </span>
-                <span className="text-stone-500">{w.workout_date}</span>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+      {tab === "one_on_one" && (
+        <CoachingCodes
+          codes={(codes ?? []).map((c) => ({
+            code: c.code,
+            used: c.used_at !== null,
+            usedBy: athleteNameById.get(c.used_by) ?? null,
+          }))}
+        />
+      )}
 
       <div className="rounded-2xl border border-stone-800 bg-stone-900 p-5">
         <h2 className="font-display text-xl tracking-wide text-cream">LIFT VIDEOS</h2>

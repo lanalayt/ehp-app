@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { Dumbbell, Flame, CalendarCheck, ChevronLeft, ChevronRight } from "lucide-react";
+import { Dumbbell, Flame, CalendarCheck, ChevronLeft, ChevronRight, Flag, Timer } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 import { addDays, formatDate, isDate } from "@/lib/dates";
 import SetLogger from "./set-logger";
 import VideoUploader from "./video-uploader";
+import ConditioningLogger from "./conditioning-logger";
 
 const dayLink =
   "flex items-center gap-1 rounded-md border border-stone-700 px-3 py-1.5 text-sm font-medium text-cream transition hover:border-gold hover:text-gold";
@@ -37,7 +38,7 @@ export default async function AthleteView({
   const { data: exercises } = workoutIds.length
     ? await supabase
         .from("workout_exercises")
-        .select("id, workout_id, name, target_sets, target_reps, target_weight, order_index")
+        .select("id, workout_id, section, name, target_sets, target_reps, target_weight, order_index")
         .in("workout_id", workoutIds)
         .order("order_index")
     : { data: [] };
@@ -59,6 +60,31 @@ export default async function AthleteView({
         .in("workout_exercise_id", exerciseIds)
         .eq("athlete_id", userId)
         .order("created_at", { ascending: false })
+    : { data: [] };
+
+  const { data: conditioningBlocks } = workoutIds.length
+    ? await supabase
+        .from("conditioning_blocks")
+        .select("id, workout_id, format, time_cap_minutes, rounds, rest_seconds, notes")
+        .in("workout_id", workoutIds)
+    : { data: [] };
+
+  const blockIds = (conditioningBlocks ?? []).map((b) => b.id);
+
+  const { data: movements } = blockIds.length
+    ? await supabase
+        .from("conditioning_movements")
+        .select("id, conditioning_block_id, name, reps_or_distance, order_index")
+        .in("conditioning_block_id", blockIds)
+        .order("order_index")
+    : { data: [] };
+
+  const { data: conditioningLogs } = blockIds.length
+    ? await supabase
+        .from("conditioning_logs")
+        .select("conditioning_block_id, result")
+        .in("conditioning_block_id", blockIds)
+        .eq("athlete_id", userId)
     : { data: [] };
 
   return (
@@ -109,10 +135,25 @@ export default async function AthleteView({
         const workoutExercises = (exercises ?? []).filter(
           (ex) => ex.workout_id === workout.id
         );
-        const totalCount = workoutExercises.length;
-        const completedCount = workoutExercises.filter((ex) =>
-          (logs ?? []).some((l) => l.workout_exercise_id === ex.id)
-        ).length;
+        const warmupItems = workoutExercises.filter((ex) => ex.section === "warmup");
+        const weightsItems = workoutExercises.filter((ex) => ex.section === "weights");
+        const conditioningBlock = (conditioningBlocks ?? []).find(
+          (b) => b.workout_id === workout.id
+        );
+        const conditioningBlockMovements = conditioningBlock
+          ? (movements ?? []).filter((m) => m.conditioning_block_id === conditioningBlock.id)
+          : [];
+        const conditioningLog = conditioningBlock
+          ? (conditioningLogs ?? []).find(
+              (l) => l.conditioning_block_id === conditioningBlock.id
+            )
+          : undefined;
+
+        const totalCount = weightsItems.length + (conditioningBlock ? 1 : 0);
+        const completedCount =
+          weightsItems.filter((ex) =>
+            (logs ?? []).some((l) => l.workout_exercise_id === ex.id)
+          ).length + (conditioningBlock && conditioningLog ? 1 : 0);
 
         return (
           <section key={workout.id} className="flex flex-col gap-5">
@@ -146,58 +187,118 @@ export default async function AthleteView({
               )}
             </div>
 
-            {workoutExercises.map((exercise) => {
-              const exerciseVideo = (videos ?? []).find(
-                (v) => v.workout_exercise_id === exercise.id
-              );
+            {warmupItems.length > 0 && (
+              <div className="rounded-2xl border border-stone-800 bg-stone-900 p-5">
+                <div className="flex items-center gap-2">
+                  <Flag className="h-4 w-4 text-gold" />
+                  <h2 className="font-display text-lg tracking-wide text-cream">WARMUP</h2>
+                </div>
+                <ul className="mt-2 flex flex-col gap-1.5">
+                  {warmupItems.map((item) => (
+                    <li key={item.id} className="flex items-center gap-2 text-sm text-stone-300">
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-gold" />
+                      {item.name}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
-              return (
-                <div
-                  key={exercise.id}
-                  className="rounded-2xl border border-stone-800 bg-stone-900 p-5"
-                >
-                  <div className="flex items-center gap-2">
-                    <Dumbbell className="h-4 w-4 text-gold" />
-                    <h2 className="font-semibold text-cream">{exercise.name}</h2>
-                  </div>
-                  <p className="mt-1 text-sm text-stone-400">
-                    {exercise.target_sets} sets × {exercise.target_reps}
-                    {exercise.target_weight ? ` @ ${exercise.target_weight}` : ""}
-                  </p>
+            {weightsItems.length > 0 && (
+              <div className="rounded-2xl border border-stone-800 bg-stone-900 p-5">
+                <div className="flex items-center gap-2">
+                  <Dumbbell className="h-4 w-4 text-gold" />
+                  <h2 className="font-display text-lg tracking-wide text-cream">WEIGHTS</h2>
+                </div>
+                <div className="mt-3 flex flex-col gap-5">
+                  {weightsItems.map((exercise) => {
+                    const exerciseVideo = (videos ?? []).find(
+                      (v) => v.workout_exercise_id === exercise.id
+                    );
 
-                  {!isFuture && (
-                    <>
-                      <SetLogger
-                        workoutExerciseId={exercise.id}
-                        targetSets={exercise.target_sets}
-                        existingLogs={(logs ?? []).filter(
-                          (l) => l.workout_exercise_id === exercise.id
-                        )}
-                      />
-
-                      <div className="mt-4 border-t border-stone-800 pt-4">
-                        <p className="text-sm font-medium text-stone-300">
-                          Upload a lift video
+                    return (
+                      <div
+                        key={exercise.id}
+                        className="border-t border-stone-800 pt-4 first:border-t-0 first:pt-0"
+                      >
+                        <h3 className="font-medium text-cream">{exercise.name}</h3>
+                        <p className="mt-1 text-sm text-stone-400">
+                          {exercise.target_sets} sets × {exercise.target_reps}
+                          {exercise.target_weight ? ` @ ${exercise.target_weight}` : ""}
                         </p>
-                        <VideoUploader workoutExerciseId={exercise.id} />
-                        {exerciseVideo && (
-                          <p className="mt-2 text-sm text-stone-400">
-                            Video uploaded.{" "}
-                            {exerciseVideo.coach_feedback ? (
-                              <span className="block text-cream">
-                                Coach feedback: {exerciseVideo.coach_feedback}
-                              </span>
-                            ) : (
-                              "Waiting on coach feedback."
-                            )}
-                          </p>
+
+                        {!isFuture && (
+                          <>
+                            <SetLogger
+                              workoutExerciseId={exercise.id}
+                              targetSets={exercise.target_sets}
+                              existingLogs={(logs ?? []).filter(
+                                (l) => l.workout_exercise_id === exercise.id
+                              )}
+                            />
+
+                            <div className="mt-4 border-t border-stone-800 pt-4">
+                              <p className="text-sm font-medium text-stone-300">
+                                Upload a lift video
+                              </p>
+                              <VideoUploader workoutExerciseId={exercise.id} />
+                              {exerciseVideo && (
+                                <p className="mt-2 text-sm text-stone-400">
+                                  Video uploaded.{" "}
+                                  {exerciseVideo.coach_feedback ? (
+                                    <span className="block text-cream">
+                                      Coach feedback: {exerciseVideo.coach_feedback}
+                                    </span>
+                                  ) : (
+                                    "Waiting on coach feedback."
+                                  )}
+                                </p>
+                              )}
+                            </div>
+                          </>
                         )}
                       </div>
-                    </>
-                  )}
+                    );
+                  })}
                 </div>
-              );
-            })}
+              </div>
+            )}
+
+            {conditioningBlock && (
+              <div className="rounded-2xl border border-stone-800 bg-stone-900 p-5">
+                <div className="flex items-center gap-2">
+                  <Timer className="h-4 w-4 text-gold" />
+                  <h2 className="font-display text-lg tracking-wide text-cream">CONDITIONING</h2>
+                </div>
+                <p className="mt-1 text-sm font-medium text-gold">{conditioningBlock.format}</p>
+                <p className="text-sm text-stone-400">
+                  {[
+                    conditioningBlock.time_cap_minutes && `${conditioningBlock.time_cap_minutes} min cap`,
+                    conditioningBlock.rounds && `${conditioningBlock.rounds} rounds`,
+                    conditioningBlock.rest_seconds && `${conditioningBlock.rest_seconds}s rest`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+                <ul className="mt-2 flex flex-col gap-1 text-sm text-stone-300">
+                  {conditioningBlockMovements.map((m) => (
+                    <li key={m.id}>
+                      {m.name}
+                      {m.reps_or_distance ? ` — ${m.reps_or_distance}` : ""}
+                    </li>
+                  ))}
+                </ul>
+                {conditioningBlock.notes && (
+                  <p className="mt-2 text-sm text-stone-500">{conditioningBlock.notes}</p>
+                )}
+                {!isFuture && (
+                  <ConditioningLogger
+                    conditioningBlockId={conditioningBlock.id}
+                    existingResult={conditioningLog?.result}
+                  />
+                )}
+              </div>
+            )}
           </section>
         );
       })}

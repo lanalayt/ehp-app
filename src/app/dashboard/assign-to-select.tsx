@@ -9,9 +9,21 @@ export type Athlete = {
 export const inputClass =
   "rounded-md border border-stone-700 bg-black px-3 py-2 text-sm text-cream outline-none placeholder:text-stone-600 focus:border-gold";
 
-export default function AssignToSelect({ athletes }: { athletes: Athlete[] }) {
+export default function AssignToSelect({
+  athletes,
+  defaultValue = "",
+}: {
+  athletes: Athlete[];
+  defaultValue?: string;
+}) {
   return (
-    <select name="assignTo" aria-label="Assign to" required className={inputClass}>
+    <select
+      name="assignTo"
+      aria-label="Assign to"
+      required
+      defaultValue={defaultValue}
+      className={inputClass}
+    >
       <option value="">Assign to...</option>
       <optgroup label="Whole program">
         {TRAINING_PROGRAMS.filter((p) => p.isGroup).map((p) => (

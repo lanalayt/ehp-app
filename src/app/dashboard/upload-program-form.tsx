@@ -10,7 +10,13 @@ import AssignToSelect, { type Athlete } from "./assign-to-select";
 const shortDate = (date: string) =>
   formatDate(date, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 
-export default function UploadProgramForm({ athletes }: { athletes: Athlete[] }) {
+export default function UploadProgramForm({
+  athletes,
+  defaultAssignTo = "",
+}: {
+  athletes: Athlete[];
+  defaultAssignTo?: string;
+}) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState("");
   const [workouts, setWorkouts] = useState<ImportedWorkout[]>([]);
@@ -77,7 +83,7 @@ export default function UploadProgramForm({ athletes }: { athletes: Athlete[] })
         </a>
       </p>
 
-      <AssignToSelect athletes={athletes} />
+      <AssignToSelect athletes={athletes} defaultValue={defaultAssignTo} />
 
       <input
         ref={inputRef}

@@ -22,11 +22,6 @@ export async function assignWorkout(formData: FormData) {
   const title = String(formData.get("title"));
   const workoutDate = String(formData.get("workoutDate"));
 
-  const exerciseNames = formData.getAll("exerciseName") as string[];
-  const exerciseSets = formData.getAll("exerciseSets") as string[];
-  const exerciseReps = formData.getAll("exerciseReps") as string[];
-  const exerciseWeights = formData.getAll("exerciseWeight") as string[];
-
   const group = groupProgram(assignTo);
 
   const { data: program, error: programError } = group
@@ -56,23 +51,103 @@ export async function assignWorkout(formData: FormData) {
     .single();
   if (workoutError) throw new Error(workoutError.message);
 
-  const exercises = exerciseNames
+  const warmupExercises = (formData.getAll("warmupName") as string[])
     .map((name, i) => ({
       workout_id: workout.id,
+      section: "warmup",
       name,
-      target_sets: parseInt(exerciseSets[i], 10) || 1,
-      target_reps: exerciseReps[i] || "",
-      target_weight: exerciseWeights[i] || "",
+      target_sets: 1,
+      target_reps: "",
+      target_weight: "",
       order_index: i,
     }))
     .filter((ex) => ex.name.trim() !== "");
 
-  if (exercises.length > 0) {
+  const weightsNames = formData.getAll("weightsName") as string[];
+  const weightsSets = formData.getAll("weightsSets") as string[];
+  const weightsReps = formData.getAll("weightsReps") as string[];
+  const weightsWeight = formData.getAll("weightsWeight") as string[];
+  const weightsExercises = weightsNames
+    .map((name, i) => ({
+      workout_id: workout.id,
+      section: "weights",
+      name,
+      target_sets: parseInt(weightsSets[i], 10) || 1,
+      target_reps: weightsReps[i] || "",
+      target_weight: weightsWeight[i] || "",
+      order_index: i,
+    }))
+    .filter((ex) => ex.name.trim() !== "");
+
+  const allExercises = [...warmupExercises, ...weightsExercises];
+  if (allExercises.length > 0) {
     const { error: exercisesError } = await supabase
       .from("workout_exercises")
-      .insert(exercises);
+      .insert(allExercises);
     if (exercisesError) throw new Error(exercisesError.message);
   }
+
+  const conditioningFormat = String(formData.get("conditioningFormat") || "").trim();
+  if (conditioningFormat) {
+    const timeCap = formData.get("conditioningTimeCap");
+    const rounds = formData.get("conditioningRounds");
+    const rest = formData.get("conditioningRest");
+    const notes = String(formData.get("conditioningNotes") || "").trim();
+
+    const { data: block, error: blockError } = await supabase
+      .from("conditioning_blocks")
+      .insert({
+        workout_id: workout.id,
+        format: conditioningFormat,
+        time_cap_minutes: timeCap ? parseInt(String(timeCap), 10) : null,
+        rounds: rounds ? parseInt(String(rounds), 10) : null,
+        rest_seconds: rest ? parseInt(String(rest), 10) : null,
+        notes: notes || null,
+      })
+      .select("id")
+      .single();
+    if (blockError) throw new Error(blockError.message);
+
+    const movementNames = formData.getAll("conditioningMovementName") as string[];
+    const movementRepsOrDistance = formData.getAll("conditioningMovementReps") as string[];
+    const movements = movementNames
+      .map((name, i) => ({
+        conditioning_block_id: block.id,
+        name,
+        reps_or_distance: movementRepsOrDistance[i] || "",
+        order_index: i,
+      }))
+      .filter((m) => m.name.trim() !== "");
+
+    if (movements.length > 0) {
+      const { error: movementsError } = await supabase
+        .from("conditioning_movements")
+        .insert(movements);
+      if (movementsError) throw new Error(movementsError.message);
+    }
+  }
+
+  revalidatePath("/dashboard");
+}
+
+export async function logConditioning(formData: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not logged in");
+
+  const conditioningBlockId = String(formData.get("conditioningBlockId"));
+  const result = String(formData.get("result") || "").trim();
+  if (!result) return;
+
+  const { error } = await supabase
+    .from("conditioning_logs")
+    .upsert(
+      { conditioning_block_id: conditioningBlockId, athlete_id: user.id, result },
+      { onConflict: "conditioning_block_id,athlete_id" }
+    );
+  if (error) throw new Error(error.message);
 
   revalidatePath("/dashboard");
 }

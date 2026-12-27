@@ -5,8 +5,16 @@ import { Plus } from "lucide-react";
 import { assignWorkout } from "./actions";
 import AssignToSelect, { inputClass, type Athlete } from "./assign-to-select";
 
-export default function AssignWorkoutForm({ athletes }: { athletes: Athlete[] }) {
-  const [rows, setRows] = useState([0]);
+export default function AssignWorkoutForm({
+  athletes,
+  defaultAssignTo = "",
+}: {
+  athletes: Athlete[];
+  defaultAssignTo?: string;
+}) {
+  const [warmupRows, setWarmupRows] = useState([0]);
+  const [weightsRows, setWeightsRows] = useState([0]);
+  const [movementRows, setMovementRows] = useState([0]);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
 
@@ -17,13 +25,15 @@ export default function AssignWorkoutForm({ athletes }: { athletes: Athlete[] })
         await assignWorkout(formData);
         setSubmitting(false);
         setDone(true);
-        setRows([0]);
+        setWarmupRows([0]);
+        setWeightsRows([0]);
+        setMovementRows([0]);
       }}
       className="flex flex-col gap-3 rounded-2xl border border-stone-800 bg-stone-900 p-5"
     >
       <h2 className="font-display text-xl tracking-wide text-cream">ASSIGN A WORKOUT</h2>
 
-      <AssignToSelect athletes={athletes} />
+      <AssignToSelect athletes={athletes} defaultValue={defaultAssignTo} />
 
       <input
         type="text"
@@ -41,33 +51,54 @@ export default function AssignWorkoutForm({ athletes }: { athletes: Athlete[] })
         className={inputClass}
       />
 
-      <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium text-stone-300">Exercises</p>
-        {rows.map((rowId) => (
+      <div className="flex flex-col gap-2 border-t border-stone-800 pt-3">
+        <p className="text-sm font-medium text-stone-300">Warmup</p>
+        {warmupRows.map((rowId) => (
+          <input
+            key={rowId}
+            type="text"
+            name="warmupName"
+            placeholder="e.g. 500m row"
+            className={inputClass}
+          />
+        ))}
+        <button
+          type="button"
+          onClick={() => setWarmupRows((r) => [...r, Date.now()])}
+          className="flex w-fit items-center gap-1 text-sm font-medium text-gold"
+        >
+          <Plus className="h-4 w-4" />
+          Add warmup item
+        </button>
+      </div>
+
+      <div className="flex flex-col gap-2 border-t border-stone-800 pt-3">
+        <p className="text-sm font-medium text-stone-300">Weights</p>
+        {weightsRows.map((rowId) => (
           <div key={rowId} className="flex flex-col gap-2 sm:flex-row">
             <input
               type="text"
-              name="exerciseName"
+              name="weightsName"
               placeholder="Exercise (e.g. Back Squat)"
               className={`w-full sm:flex-1 ${inputClass}`}
             />
             <div className="flex gap-2">
               <input
                 type="number"
-                name="exerciseSets"
+                name="weightsSets"
                 placeholder="Sets"
                 defaultValue={3}
                 className={`w-full sm:w-16 ${inputClass}`}
               />
               <input
                 type="text"
-                name="exerciseReps"
+                name="weightsReps"
                 placeholder="Reps"
                 className={`w-full sm:w-20 ${inputClass}`}
               />
               <input
                 type="text"
-                name="exerciseWeight"
+                name="weightsWeight"
                 placeholder="Weight"
                 className={`w-full sm:w-24 ${inputClass}`}
               />
@@ -76,12 +107,74 @@ export default function AssignWorkoutForm({ athletes }: { athletes: Athlete[] })
         ))}
         <button
           type="button"
-          onClick={() => setRows((r) => [...r, Date.now()])}
+          onClick={() => setWeightsRows((r) => [...r, Date.now()])}
           className="flex w-fit items-center gap-1 text-sm font-medium text-gold"
         >
           <Plus className="h-4 w-4" />
           Add exercise
         </button>
+      </div>
+
+      <div className="flex flex-col gap-2 border-t border-stone-800 pt-3">
+        <p className="text-sm font-medium text-stone-300">Conditioning</p>
+        <input
+          type="text"
+          name="conditioningFormat"
+          placeholder="Format (e.g. AMRAP, For Time, EMOM)"
+          className={inputClass}
+        />
+        <div className="flex gap-2">
+          <input
+            type="number"
+            name="conditioningTimeCap"
+            placeholder="Time cap (min)"
+            className={`flex-1 ${inputClass}`}
+          />
+          <input
+            type="number"
+            name="conditioningRounds"
+            placeholder="Rounds"
+            className={`flex-1 ${inputClass}`}
+          />
+          <input
+            type="number"
+            name="conditioningRest"
+            placeholder="Rest (sec)"
+            className={`flex-1 ${inputClass}`}
+          />
+        </div>
+
+        {movementRows.map((rowId) => (
+          <div key={rowId} className="flex gap-2">
+            <input
+              type="text"
+              name="conditioningMovementName"
+              placeholder="Movement (e.g. Burpees)"
+              className={`flex-1 ${inputClass}`}
+            />
+            <input
+              type="text"
+              name="conditioningMovementReps"
+              placeholder="Reps / distance"
+              className={`w-32 ${inputClass}`}
+            />
+          </div>
+        ))}
+        <button
+          type="button"
+          onClick={() => setMovementRows((r) => [...r, Date.now()])}
+          className="flex w-fit items-center gap-1 text-sm font-medium text-gold"
+        >
+          <Plus className="h-4 w-4" />
+          Add movement
+        </button>
+
+        <textarea
+          name="conditioningNotes"
+          placeholder="Notes (scaling, cap details, etc.)"
+          rows={2}
+          className={inputClass}
+        />
       </div>
 
       <button

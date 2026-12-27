@@ -80,7 +80,6 @@ export default async function TrainingBlockCard({
           <div key={wi} className="flex flex-col gap-[3px]">
             {week.map((date) => {
               const inRange = date >= block.start && date <= block.end;
-              const isFuture = date > today;
               const active = activeDates.has(date);
               return (
                 <span
@@ -91,9 +90,7 @@ export default async function TrainingBlockCard({
                       ? "bg-transparent"
                       : active
                         ? "bg-gradient-to-br from-gold to-amber-700"
-                        : isFuture
-                          ? "bg-stone-900 ring-1 ring-inset ring-stone-800"
-                          : "bg-stone-800"
+                        : "bg-stone-700"
                   }`}
                 />
               );

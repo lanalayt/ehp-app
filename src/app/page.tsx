@@ -82,10 +82,10 @@ export default function Home() {
           <div className="mt-8 grid gap-6 sm:grid-cols-3">
             <div className="overflow-hidden rounded-2xl border border-stone-800">
               <Image
-                src="/promised-land/cover-v2.jpg"
+                src="/promised-land/cover-v3.jpg"
                 alt="Promised Land 2027 Training Program"
                 width={1206}
-                height={1265}
+                height={1310}
                 className="h-auto w-full"
               />
             </div>

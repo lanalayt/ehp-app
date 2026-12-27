@@ -7,7 +7,6 @@ import {
   ChevronRight,
   Dumbbell,
   Flag,
-  List,
   Play,
   Timer,
   X,
@@ -53,11 +52,6 @@ type Step =
   | { type: "warmup" }
   | { type: "weights"; index: number }
   | { type: "conditioning" };
-
-const modeButton = (active: boolean) =>
-  `flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition ${
-    active ? "bg-gold text-black" : "text-stone-400 hover:text-cream"
-  }`;
 
 function WarmupCard({ items }: { items: WarmupItem[] }) {
   const [checked, setChecked] = useState<Set<string>>(new Set());
@@ -244,30 +238,20 @@ export default function WorkoutFlow({
     ...(conditioning ? [{ type: "conditioning" as const }] : []),
   ];
 
-  const modeToggle = (
-    <div className="flex rounded-full border border-stone-700 p-0.5">
-      <button type="button" onClick={() => setMode("list")} className={modeButton(mode === "list")}>
-        <List className="h-3.5 w-3.5" />
-        List
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          setMode("play");
-          setStepIndex(0);
-        }}
-        className={modeButton(mode === "play")}
-      >
-        <Play className="h-3.5 w-3.5" />
-        Start Workout
-      </button>
-    </div>
-  );
-
   if (mode === "list") {
     return (
       <div className="flex flex-col gap-5">
-        <div className="flex justify-end">{modeToggle}</div>
+        <button
+          type="button"
+          onClick={() => {
+            setMode("play");
+            setStepIndex(0);
+          }}
+          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gold px-6 py-4 text-lg font-bold text-black shadow-[0_0_25px_rgba(201,159,92,0.4)] transition hover:brightness-110"
+        >
+          <Play className="h-5 w-5" fill="currentColor" />
+          Start Workout
+        </button>
 
         {warmupItems.length > 0 && (
           <div className="rounded-2xl border border-stone-800 bg-stone-900 p-5">

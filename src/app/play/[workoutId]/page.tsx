@@ -59,7 +59,7 @@ export default async function PlayPage({
 
   return (
     <div className="min-h-screen bg-black">
-      <header className="flex items-center justify-between border-b border-stone-800 px-5 py-4">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-stone-800 bg-black/95 px-5 py-4 backdrop-blur">
         <span className="text-xs font-semibold uppercase tracking-widest text-stone-500">
           {steps.length > 0 ? `Step ${stepIndex + 1} of ${steps.length}` : workout.title}
         </span>
@@ -72,25 +72,29 @@ export default async function PlayPage({
       </header>
 
       {prevHref && (
-        <Link
-          href={prevHref}
-          aria-label="Previous"
-          className="fixed left-3 top-1/2 z-10 -translate-y-1/2 rounded-full border border-stone-700 bg-black/90 p-3 text-stone-300 transition hover:border-gold hover:text-gold sm:left-6"
-        >
-          <ChevronLeft className="h-6 w-6" />
-        </Link>
+        <div className="fixed inset-y-0 left-0 z-20 flex items-center pl-3 sm:pl-6">
+          <Link
+            href={prevHref}
+            aria-label="Previous"
+            className="group flex h-14 w-14 items-center justify-center rounded-full border border-stone-700 bg-black/90 text-stone-300 shadow-[0_0_25px_rgba(0,0,0,0.6)] transition hover:border-gold hover:text-gold hover:shadow-[0_0_30px_rgba(201,159,92,0.35)] sm:h-20 sm:w-20"
+          >
+            <ChevronLeft className="h-7 w-7 transition group-hover:-translate-x-0.5 sm:h-10 sm:w-10" />
+          </Link>
+        </div>
       )}
       {nextHref && (
-        <Link
-          href={nextHref}
-          aria-label="Next"
-          className="fixed right-3 top-1/2 z-10 -translate-y-1/2 rounded-full border border-stone-700 bg-black/90 p-3 text-stone-300 transition hover:border-gold hover:text-gold sm:right-6"
-        >
-          <ChevronRight className="h-6 w-6" />
-        </Link>
+        <div className="fixed inset-y-0 right-0 z-20 flex items-center pr-3 sm:pr-6">
+          <Link
+            href={nextHref}
+            aria-label="Next"
+            className="group flex h-16 w-16 items-center justify-center rounded-full border-2 border-gold bg-gradient-to-br from-gold to-amber-700 text-black shadow-[0_0_35px_rgba(201,159,92,0.5)] transition hover:brightness-110 hover:shadow-[0_0_45px_rgba(201,159,92,0.7)] sm:h-24 sm:w-24"
+          >
+            <ChevronRight className="h-8 w-8 transition group-hover:translate-x-1 sm:h-12 sm:w-12" />
+          </Link>
+        </div>
       )}
 
-      <main className="mx-auto max-w-xl px-14 py-10 sm:px-16">
+      <main className="mx-auto max-w-xl px-16 py-10 sm:px-24">
         {!step && (
           <p className="text-center text-stone-400">
             Nothing&apos;s been added to this workout yet.

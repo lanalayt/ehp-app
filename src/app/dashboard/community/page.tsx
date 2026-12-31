@@ -1,6 +1,5 @@
 import Image from "next/image";
 import { redirect } from "next/navigation";
-import { ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import CircleTabs from "../circle-tabs";
 import CommunityCompose from "./community-compose";
@@ -36,9 +35,14 @@ function TrainLogo() {
   );
 }
 
+// A gold/cream duotone portrait of the coach — see public/coach-mark.png.
+function CoachMark() {
+  return <Image src="/coach-mark.png" alt="Coach" fill className="object-cover" />;
+}
+
 const BOARDS = [
   { id: "everyone", label: "Everyone", icon: EHPMark },
-  { id: "coach_only", label: "Coach Only", icon: ShieldCheck },
+  { id: "coach_only", label: "Coach Only", icon: CoachMark },
   { id: "built", label: "Built", icon: BuiltLogo },
   { id: "train", label: "Train", icon: TrainLogo },
 ];

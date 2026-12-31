@@ -1,18 +1,19 @@
 import Image from "next/image";
 import { redirect } from "next/navigation";
-import { ShieldCheck, Zap } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import CircleTabs from "../circle-tabs";
 import CommunityCompose from "./community-compose";
 import CommunityPost from "./community-post";
 
-// The real EHP mark (an "E", the bolt, a "P") rebuilt from the app's own
-// display font + bolt icon, rather than the "EHP ATHLETE" shirt wording.
+// The real EHP mark (an "E", the bolt, a "P") — the bolt is the exact same
+// cropped asset as the header logo's bolt (/icon.png), not a generic icon.
 function EHPMark() {
   return (
     <span className="font-display flex items-center text-lg tracking-tight text-cream">
       E
-      <Zap className="-mx-0.5 h-3 w-3 text-gold" fill="currentColor" />P
+      <Image src="/icon.png" alt="" width={14} height={14} className="-mx-0.5" />
+      P
     </span>
   );
 }

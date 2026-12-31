@@ -67,11 +67,16 @@ export default async function AthleteView({
           <ChevronLeft className="h-4 w-4" />
           {formatDate(addDays(date, -1), { weekday: "short" })}
         </Link>
-        {date !== today && (
-          <Link href="/dashboard" className="text-sm font-medium text-gold">
-            Back to today
-          </Link>
-        )}
+        <div className="flex flex-col items-center gap-0.5 text-center">
+          <span className="text-sm font-semibold text-cream">
+            {formatDate(date, { weekday: "long", month: "long", day: "numeric" })}
+          </span>
+          {date !== today && (
+            <Link href="/dashboard" className="text-xs font-medium text-gold">
+              Back to today
+            </Link>
+          )}
+        </div>
         <Link href={`/dashboard?date=${addDays(date, 1)}`} className={dayLink}>
           {formatDate(addDays(date, 1), { weekday: "short" })}
           <ChevronRight className="h-4 w-4" />
@@ -81,7 +86,7 @@ export default async function AthleteView({
       {profile && !profile.training_program && (
         <p className="rounded-2xl border border-gold/40 bg-gold/10 p-4 text-sm text-cream">
           You haven&apos;t chosen a program yet.{" "}
-          <Link href="/dashboard/settings" className="font-semibold text-gold underline">
+          <Link href="/dashboard/profile" className="font-semibold text-gold underline">
             Choose one in settings
           </Link>
         </p>
@@ -90,9 +95,6 @@ export default async function AthleteView({
       {(workouts ?? []).length === 0 && (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-stone-800 bg-stone-900 p-10 text-center">
           <Flame className="h-10 w-10 text-gold" />
-          <p className="text-xs font-semibold uppercase tracking-wide text-gold">
-            {formatDate(date, { weekday: "long", month: "long", day: "numeric" })}
-          </p>
           <h1 className="font-display text-3xl tracking-wide text-cream">
             {isFuture ? "NOTHING SCHEDULED" : "REST DAY"}
           </h1>

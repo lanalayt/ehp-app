@@ -3,10 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { Settings } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import CoachTabs from "./coach-tabs";
-import LogoutButton from "./logout-button";
 import Nav from "./nav";
 import TimeZone from "./time-zone";
 import ViewModeToggle from "./view-mode-toggle";
@@ -28,7 +26,7 @@ export default async function DashboardLayout({
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, role")
+    .select("full_name, role, avatar_url")
     .eq("id", user.id)
     .single();
 
@@ -39,36 +37,38 @@ export default async function DashboardLayout({
 
   return (
     <div className="min-h-screen bg-stone-950">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-800 bg-black px-6 py-3">
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="flex items-center gap-3">
-            <Image src="/logo.png" alt="Engineering High Performance" width={142} height={38} className="h-auto w-28 shrink-0 sm:w-36" />
-            <div>
-              <p className="text-sm font-medium text-cream">
-                {profile?.full_name}
-              </p>
-              <span className="inline-block rounded-full bg-gold/15 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-gold">
-                {profile?.role}
-              </span>
-            </div>
-          </div>
-          {isCoach && !inAthleteMode && (
-            <Suspense fallback={null}>
-              <CoachTabs />
-            </Suspense>
-          )}
-        </div>
-        <div className="flex items-center gap-3">
-          {isCoach && <ViewModeToggle mode={inAthleteMode ? "athlete" : "coach"} />}
+      <header className="flex flex-col gap-3 border-b border-stone-800 bg-black px-6 py-3">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+          <div />
+          <Image
+            src="/logo.png"
+            alt="Engineering High Performance"
+            width={142}
+            height={38}
+            className="h-auto w-28 shrink-0 justify-self-center sm:w-36"
+          />
           <Link
-            href="/dashboard/settings"
-            aria-label="Settings"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-stone-700 text-stone-400 transition hover:border-gold hover:text-gold"
+            href="/dashboard/profile"
+            aria-label="Profile"
+            className="relative flex h-9 w-9 items-center justify-center justify-self-end overflow-hidden rounded-full border border-stone-700 bg-gold/15 text-sm font-semibold text-gold transition hover:border-gold"
           >
-            <Settings className="h-4 w-4" />
+            {profile?.avatar_url ? (
+              <Image src={profile.avatar_url} alt="Profile" fill className="object-cover" />
+            ) : (
+              (profile?.full_name?.charAt(0) || "?").toUpperCase()
+            )}
           </Link>
-          <LogoutButton />
         </div>
+        {isCoach && (
+          <div className="flex flex-wrap items-center gap-3">
+            {!inAthleteMode && (
+              <Suspense fallback={null}>
+                <CoachTabs />
+              </Suspense>
+            )}
+            <ViewModeToggle mode={inAthleteMode ? "athlete" : "coach"} />
+          </div>
+        )}
       </header>
       {(!isCoach || inAthleteMode) && <Nav />}
       <TimeZone current={tz} />

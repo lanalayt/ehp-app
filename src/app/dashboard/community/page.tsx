@@ -6,16 +6,10 @@ import CircleTabs from "../circle-tabs";
 import CommunityCompose from "./community-compose";
 import CommunityPost from "./community-post";
 
-// The real EHP mark (an "E", the bolt, a "P") — the bolt is the exact same
-// cropped asset as the header logo's bolt (/icon.png), not a generic icon.
+// The real EHP logo, recolored to the app's gold/cream scheme with
+// "ATHLETE" cropped off — see public/ehp-mark.png.
 function EHPMark() {
-  return (
-    <span className="font-display flex items-center text-lg tracking-tight text-cream">
-      E
-      <Image src="/icon.png" alt="" width={14} height={14} className="-mx-0.5" />
-      P
-    </span>
-  );
+  return <Image src="/ehp-mark.png" alt="EHP" fill className="object-contain p-2.5" />;
 }
 
 // object-contain so the whole logo (icon + wordmark) is visible, shrunk to

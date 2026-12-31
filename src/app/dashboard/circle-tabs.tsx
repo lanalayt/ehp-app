@@ -32,7 +32,7 @@ export default function CircleTabs({
             className="flex shrink-0 flex-col items-center gap-2"
           >
             <span
-              className={`flex ${circleClass} items-center justify-center rounded-full border-2 bg-gradient-to-br from-stone-800 to-black transition ${
+              className={`relative flex ${circleClass} items-center justify-center overflow-hidden rounded-full border-2 bg-gradient-to-br from-stone-800 to-black transition ${
                 isActive
                   ? "border-gold shadow-[0_0_20px_rgba(201,159,92,0.4)]"
                   : "border-stone-700"

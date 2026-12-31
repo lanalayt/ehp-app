@@ -1,15 +1,51 @@
+import Image from "next/image";
 import { redirect } from "next/navigation";
-import { Hammer, ShieldCheck, Swords, Users } from "lucide-react";
+import { ShieldCheck, Zap } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import CircleTabs from "../circle-tabs";
 import CommunityCompose from "./community-compose";
 import CommunityPost from "./community-post";
 
+// The real EHP mark (an "E", the bolt, a "P") rebuilt from the app's own
+// display font + bolt icon, rather than the "EHP ATHLETE" shirt wording.
+function EHPMark() {
+  return (
+    <span className="font-display flex items-center text-lg tracking-tight text-cream">
+      E
+      <Zap className="-mx-0.5 h-3 w-3 text-gold" fill="currentColor" />P
+    </span>
+  );
+}
+
+// object-contain so the whole logo (icon + wordmark) is visible, shrunk to
+// fit inside the circle rather than cropped.
+function BuiltLogo() {
+  return (
+    <Image
+      src="/programs/built.png"
+      alt="Built"
+      fill
+      className="object-contain p-2"
+    />
+  );
+}
+
+function TrainLogo() {
+  return (
+    <Image
+      src="/programs/train.png"
+      alt="Train"
+      fill
+      className="object-contain p-2"
+    />
+  );
+}
+
 const BOARDS = [
-  { id: "everyone", label: "Everyone", icon: Users },
+  { id: "everyone", label: "Everyone", icon: EHPMark },
   { id: "coach_only", label: "Coach Only", icon: ShieldCheck },
-  { id: "built", label: "Built", icon: Hammer },
-  { id: "train", label: "Train", icon: Swords },
+  { id: "built", label: "Built", icon: BuiltLogo },
+  { id: "train", label: "Train", icon: TrainLogo },
 ];
 
 type PostRow = {
@@ -81,6 +117,14 @@ export default async function CommunityPage({
       : Promise.resolve({ data: [] as CommentRow[] }),
   ]);
 
+  const commentIds = (comments ?? []).map((c) => c.id);
+  const { data: commentLikes } = commentIds.length
+    ? await supabase
+        .from("community_comment_likes")
+        .select("comment_id, user_id")
+        .in("comment_id", commentIds)
+    : { data: [] as { comment_id: string; user_id: string }[] };
+
   const canPost = board !== "coach_only" || isCoach;
 
   return (
@@ -121,13 +165,18 @@ export default async function CommunityPage({
           const postLikes = (likes ?? []).filter((l) => l.post_id === post.id);
           const postComments = (comments ?? [])
             .filter((c) => c.post_id === post.id)
-            .map((c) => ({
-              id: c.id,
-              authorName: c.profiles?.full_name ?? "Athlete",
-              body: c.body,
-              createdAt: c.created_at,
-              canDelete: c.author_id === user.id || isCoach,
-            }));
+            .map((c) => {
+              const cLikes = (commentLikes ?? []).filter((l) => l.comment_id === c.id);
+              return {
+                id: c.id,
+                authorName: c.profiles?.full_name ?? "Athlete",
+                body: c.body,
+                createdAt: c.created_at,
+                canDelete: c.author_id === user.id || isCoach,
+                likeCount: cLikes.length,
+                likedByMe: cLikes.some((l) => l.user_id === user.id),
+              };
+            });
 
           return (
             <CommunityPost

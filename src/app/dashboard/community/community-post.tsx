@@ -4,7 +4,13 @@ import { useState } from "react";
 import { MessageCircle, Trash2 } from "lucide-react";
 import { formatDate } from "@/lib/dates";
 import LatinCross from "../latin-cross";
-import { createComment, deleteComment, deletePost, toggleLike } from "./actions";
+import {
+  createComment,
+  deleteComment,
+  deletePost,
+  toggleCommentLike,
+  toggleLike,
+} from "./actions";
 
 type Comment = {
   id: string;
@@ -12,6 +18,8 @@ type Comment = {
   body: string;
   createdAt: string;
   canDelete: boolean;
+  likeCount: number;
+  likedByMe: boolean;
 };
 
 export default function CommunityPost({
@@ -102,10 +110,25 @@ export default function CommunityPost({
         <div className="mt-4 flex flex-col gap-3 border-t border-stone-800 pt-4">
           {comments.map((c) => (
             <div key={c.id} className="flex items-start justify-between gap-2 text-sm">
-              <p>
-                <span className="font-semibold text-cream">{c.authorName}</span>{" "}
-                <span className="text-stone-300">{c.body}</span>
-              </p>
+              <div>
+                <p>
+                  <span className="font-semibold text-cream">{c.authorName}</span>{" "}
+                  <span className="text-stone-300">{c.body}</span>
+                </p>
+                <form action={toggleCommentLike} className="mt-1">
+                  <input type="hidden" name="commentId" value={c.id} />
+                  <input type="hidden" name="liked" value={String(c.likedByMe)} />
+                  <button
+                    type="submit"
+                    className={`flex items-center gap-1 text-xs font-medium transition ${
+                      c.likedByMe ? "text-gold" : "text-stone-500 hover:text-gold"
+                    }`}
+                  >
+                    <LatinCross className="h-3 w-3" />
+                    {c.likeCount > 0 && c.likeCount}
+                  </button>
+                </form>
+              </div>
               {c.canDelete && (
                 <form action={deleteComment}>
                   <input type="hidden" name="commentId" value={c.id} />

@@ -87,3 +87,28 @@ export async function toggleLike(formData: FormData) {
 
   revalidatePath("/dashboard/community");
 }
+
+export async function toggleCommentLike(formData: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not logged in");
+
+  const commentId = String(formData.get("commentId"));
+  const liked = String(formData.get("liked")) === "true";
+
+  if (liked) {
+    await supabase
+      .from("community_comment_likes")
+      .delete()
+      .eq("comment_id", commentId)
+      .eq("user_id", user.id);
+  } else {
+    await supabase
+      .from("community_comment_likes")
+      .insert({ comment_id: commentId, user_id: user.id });
+  }
+
+  revalidatePath("/dashboard/community");
+}

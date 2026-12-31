@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getAllExercises } from "@/lib/exercise-list";
 import DeleteWorkoutButton from "@/app/dashboard/delete-workout-button";
 import EditWorkoutForm, {
   type EditWarmupRow,
@@ -101,8 +102,7 @@ export default async function EditWorkoutPage({
     };
   }
 
-  const { data: exerciseLibrary } = await supabase.from("exercises").select("name").order("name");
-  const exerciseNames = (exerciseLibrary ?? []).map((e) => e.name);
+  const exerciseNames = (await getAllExercises(supabase)).map((e) => e.name);
 
   return (
     <div className="flex flex-col gap-4">

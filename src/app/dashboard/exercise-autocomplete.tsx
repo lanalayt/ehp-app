@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { searchExercises } from "@/lib/exercise-search";
 import { inputClass } from "./assign-to-select";
 
 export default function ExerciseAutocomplete({
@@ -20,9 +21,10 @@ export default function ExerciseAutocomplete({
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const q = value.trim().toLowerCase();
-  const matches = q
-    ? exercises.filter((e) => e.toLowerCase().includes(q)).slice(0, 8)
+  const matches = value.trim()
+    ? searchExercises(exercises.map((name) => ({ name })), value)
+        .slice(0, 12)
+        .map((e) => e.name)
     : [];
 
   return (

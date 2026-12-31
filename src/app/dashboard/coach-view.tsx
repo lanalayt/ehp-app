@@ -6,6 +6,7 @@ import DeleteWorkoutButton from "./delete-workout-button";
 import AllWorkoutsSearch, { type WorkoutRow } from "./all-workouts-search";
 import CoachingCodes from "./coaching-codes";
 import DevotionalForm from "./devotional-form";
+import { getAllExercises } from "@/lib/exercise-list";
 import ExerciseLibrary, { type ExerciseRow } from "./exercise-library";
 import FeedbackForm from "./feedback-form";
 import UploadProgramForm from "./upload-program-form";
@@ -92,10 +93,7 @@ export default async function CoachView({ tab = "train" }: { tab?: string }) {
     .select("code, used_by, used_at")
     .order("created_at", { ascending: false });
 
-  const { data: exerciseRows } = await supabase
-    .from("exercises")
-    .select("id, name")
-    .order("name");
+  const exerciseRows = await getAllExercises(supabase);
 
   const { data: substituteRows } = await supabase
     .from("exercise_substitutes")
@@ -110,9 +108,20 @@ export default async function CoachView({ tab = "train" }: { tab?: string }) {
     (howToVideos ?? []).map((e) => [e.id, e.youtube_video_id])
   );
 
-  const exerciseLibrary: ExerciseRow[] = (exerciseRows ?? []).map((e) => ({
+  // Also separate: these columns come from supabase/exercise_catalog.sql.
+  const { data: exerciseDetails } = await supabase
+    .from("exercises")
+    .select("id, category, equipment")
+    .not("category", "is", null);
+  const detailsById = new Map<string, { category: string | null; equipment: string | null }>(
+    (exerciseDetails ?? []).map((e) => [e.id, e])
+  );
+
+  const exerciseLibrary: ExerciseRow[] = exerciseRows.map((e) => ({
     id: e.id,
     name: e.name,
+    category: detailsById.get(e.id)?.category ?? null,
+    equipment: detailsById.get(e.id)?.equipment ?? null,
     videoId: howToVideoById.get(e.id) ?? null,
     substituteIds: (substituteRows ?? [])
       .filter((s) => s.exercise_id === e.id)

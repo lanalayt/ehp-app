@@ -1,17 +1,16 @@
 import Link from "next/link";
-import { Flame, ChevronLeft, ChevronRight, Dumbbell } from "lucide-react";
+import { Flame, Dumbbell, Timer } from "lucide-react";
 import LatinCross from "./latin-cross";
 import { createClient } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
-import { addDays, formatDate, isDate } from "@/lib/dates";
+import { isDate } from "@/lib/dates";
 import { getWorkoutPlayerData } from "@/lib/workout-player-data";
 import CircleTabs from "./circle-tabs";
+import ConditioningView from "./conditioning-view";
+import DayNav from "./day-nav";
 import DevotionalFeed from "./devotional-feed";
 import TrainingBlockCard from "./training-block-card";
 import WorkoutDayCard from "./workout-day-card";
-
-const dayLink =
-  "flex items-center gap-1 rounded-md border border-stone-700 px-3 py-1.5 text-sm font-medium text-cream transition hover:border-gold hover:text-gold";
 
 export default async function AthleteView({
   userId,
@@ -27,14 +26,21 @@ export default async function AthleteView({
   const today = await getToday();
   const date = isDate(requestedDate) ? requestedDate : today;
   const isFuture = date > today;
-  const view = requestedView === "gospel" ? "gospel" : "workouts";
+  const view =
+    requestedView === "gospel" || requestedView === "conditioning" ? requestedView : "workouts";
 
   const trainingCircles = (
     <CircleTabs
       active={view}
       items={[
-        { key: "workouts", label: "Workouts", icon: Dumbbell, href: "/dashboard?view=workouts" },
         { key: "gospel", label: "Daily Gospel", icon: LatinCross, href: "/dashboard?view=gospel" },
+        { key: "workouts", label: "Lifting", icon: Dumbbell, href: "/dashboard?view=workouts" },
+        {
+          key: "conditioning",
+          label: "Conditioning",
+          icon: Timer,
+          href: "/dashboard?view=conditioning",
+        },
       ]}
     />
   );
@@ -44,6 +50,16 @@ export default async function AthleteView({
       <div className="flex flex-col gap-5">
         {trainingCircles}
         <DevotionalFeed today={today} />
+      </div>
+    );
+  }
+
+  if (view === "conditioning") {
+    return (
+      <div className="flex flex-col gap-5">
+        {trainingCircles}
+        <DayNav date={date} today={today} view="conditioning" />
+        <ConditioningView userId={userId} date={date} />
       </div>
     );
   }
@@ -62,26 +78,7 @@ export default async function AthleteView({
     <div className="flex flex-col gap-5">
       {trainingCircles}
 
-      <div className="flex items-center justify-between gap-2">
-        <Link href={`/dashboard?date=${addDays(date, -1)}`} className={dayLink}>
-          <ChevronLeft className="h-4 w-4" />
-          {formatDate(addDays(date, -1), { weekday: "short" })}
-        </Link>
-        <div className="flex flex-col items-center gap-0.5 text-center">
-          <span className="text-sm font-semibold text-cream">
-            {formatDate(date, { weekday: "long", month: "long", day: "numeric" })}
-          </span>
-          {date !== today && (
-            <Link href="/dashboard" className="text-xs font-medium text-gold">
-              Back to today
-            </Link>
-          )}
-        </div>
-        <Link href={`/dashboard?date=${addDays(date, 1)}`} className={dayLink}>
-          {formatDate(addDays(date, 1), { weekday: "short" })}
-          <ChevronRight className="h-4 w-4" />
-        </Link>
-      </div>
+      <DayNav date={date} today={today} view="workouts" />
 
       {profile && !profile.training_program && (
         <p className="rounded-2xl border border-gold/40 bg-gold/10 p-4 text-sm text-cream">
@@ -108,7 +105,7 @@ export default async function AthleteView({
 
       {await Promise.all(
         (workouts ?? []).map(async (workout) => {
-          const { warmupItems, weightsExercises, conditioning } = await getWorkoutPlayerData(
+          const { warmupItems, weightsExercises } = await getWorkoutPlayerData(
             supabase,
             userId,
             workout
@@ -144,19 +141,6 @@ export default async function AthleteView({
                 targetPercent: ex.targetPercent,
                 isTimed: ex.isTimed,
               }))}
-              conditioning={
-                conditioning
-                  ? {
-                      format: conditioning.format,
-                      timeCapMinutes: conditioning.timeCapMinutes,
-                      rounds: conditioning.rounds,
-                      restSeconds: conditioning.restSeconds,
-                      notes: conditioning.notes,
-                      existingResult: conditioning.existingResult,
-                      movements: conditioning.movements,
-                    }
-                  : null
-              }
             />
           );
         })

@@ -9,7 +9,6 @@ import {
   Flag,
   Play,
   Repeat,
-  Timer,
   Trophy,
   X,
 } from "lucide-react";
@@ -26,15 +25,6 @@ type WeightsExercise = {
   targetPercent: number | null;
   isTimed: boolean;
 };
-type Conditioning = {
-  format: string;
-  timeCapMinutes: number | null;
-  rounds: number | null;
-  restSeconds: number | null;
-  notes: string | null;
-  existingResult: string | null;
-  movements: { id: string; name: string; repsOrDistance: string | null }[];
-};
 
 export default function WorkoutDayCard({
   workoutId,
@@ -47,7 +37,6 @@ export default function WorkoutDayCard({
   loggedSets,
   warmupItems,
   weightsExercises,
-  conditioning,
 }: {
   workoutId: string;
   title: string;
@@ -59,10 +48,9 @@ export default function WorkoutDayCard({
   loggedSets: number;
   warmupItems: WarmupItem[];
   weightsExercises: WeightsExercise[];
-  conditioning: Conditioning | null;
 }) {
   const [open, setOpen] = useState(false);
-  const hasSummary = totalVolume > 0 || loggedSets > 0 || Boolean(conditioning?.existingResult);
+  const hasSummary = totalVolume > 0 || loggedSets > 0;
 
   return (
     <>
@@ -139,12 +127,6 @@ export default function WorkoutDayCard({
                   )}
                   {totalVolume > 0 && totalSets > 0 ? " · " : ""}
                   {totalSets > 0 && `${loggedSets}/${totalSets} sets logged`}
-                  {conditioning?.existingResult && (
-                    <>
-                      {" "}
-                      · <span className="font-semibold text-cream">{conditioning.existingResult}</span>
-                    </>
-                  )}
                 </p>
               </div>
             )}
@@ -189,38 +171,6 @@ export default function WorkoutDayCard({
                     </li>
                   ))}
                 </ul>
-              </div>
-            )}
-
-            {conditioning && (
-              <div className="mt-4">
-                <div className="flex items-center gap-2">
-                  <Timer className="h-4 w-4 text-gold" />
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-stone-300">
-                    Conditioning
-                  </h3>
-                </div>
-                <p className="mt-1 text-sm font-medium text-gold">{conditioning.format}</p>
-                <p className="text-sm text-stone-400">
-                  {[
-                    conditioning.timeCapMinutes && `${conditioning.timeCapMinutes} min cap`,
-                    conditioning.rounds && `${conditioning.rounds} rounds`,
-                    conditioning.restSeconds && `${conditioning.restSeconds}s rest`,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-                <ul className="mt-2 flex flex-col gap-1 text-sm text-stone-300">
-                  {conditioning.movements.map((m) => (
-                    <li key={m.id}>
-                      {m.name}
-                      {m.repsOrDistance ? ` — ${m.repsOrDistance}` : ""}
-                    </li>
-                  ))}
-                </ul>
-                {conditioning.notes && (
-                  <p className="mt-2 text-sm text-stone-500">{conditioning.notes}</p>
-                )}
               </div>
             )}
 

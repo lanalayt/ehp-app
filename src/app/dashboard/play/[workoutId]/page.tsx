@@ -1,16 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ChevronLeft, ChevronRight, Trophy, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Timer, Trophy, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkoutPlayerData } from "@/lib/workout-player-data";
 import ExercisePlayer from "@/app/dashboard/exercise-player";
-import ConditioningLogger from "@/app/dashboard/conditioning-logger";
 import WarmupChecklist from "@/app/dashboard/warmup-checklist";
 
-type Step =
-  | { type: "warmup" }
-  | { type: "weights"; index: number }
-  | { type: "conditioning" };
+type Step = { type: "warmup" } | { type: "weights"; index: number };
 
 export default async function PlayPage({
   params,
@@ -47,7 +43,6 @@ export default async function PlayPage({
   const steps: Step[] = [
     ...(warmupItems.length > 0 ? [{ type: "warmup" as const }] : []),
     ...weightsExercises.map((_, index) => ({ type: "weights" as const, index })),
-    ...(conditioning ? [{ type: "conditioning" as const }] : []),
   ];
 
   const requested = parseInt(stepParam ?? "0", 10) || 0;
@@ -103,37 +98,6 @@ export default async function PlayPage({
             unlocked
           />
         )}
-        {step?.type === "conditioning" && conditioning && (
-          <div>
-            <h1 className="font-display text-3xl tracking-wide text-cream">CONDITIONING</h1>
-            <p className="mt-2 text-sm font-medium text-gold">{conditioning.format}</p>
-            <p className="text-sm text-stone-400">
-              {[
-                conditioning.timeCapMinutes && `${conditioning.timeCapMinutes} min cap`,
-                conditioning.rounds && `${conditioning.rounds} rounds`,
-                conditioning.restSeconds && `${conditioning.restSeconds}s rest`,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-            <ul className="mt-3 flex flex-col gap-1.5 text-sm text-stone-300">
-              {conditioning.movements.map((m) => (
-                <li key={m.id}>
-                  {m.name}
-                  {m.repsOrDistance ? ` — ${m.repsOrDistance}` : ""}
-                </li>
-              ))}
-            </ul>
-            {conditioning.notes && (
-              <p className="mt-3 text-sm text-stone-500">{conditioning.notes}</p>
-            )}
-            <ConditioningLogger
-              conditioningBlockId={conditioning.id}
-              existingResult={conditioning.existingResult ?? undefined}
-            />
-          </div>
-        )}
-
         {isLastStep && (
           <div className="mt-8 flex flex-col items-center gap-4 rounded-2xl border border-gold/30 bg-gold/5 p-6 text-center">
             <Trophy className="h-8 w-8 text-gold" />
@@ -152,12 +116,36 @@ export default async function PlayPage({
                 <p className="mt-1 text-stone-400">Finish logging, then wrap it up.</p>
               )}
             </div>
-            <Link
-              href="/dashboard"
-              className="rounded-full bg-gold px-6 py-2.5 text-sm font-semibold text-black transition hover:brightness-110"
-            >
-              Finish Workout
-            </Link>
+
+            {conditioning && !conditioning.existingResult ? (
+              <>
+                <p className="flex items-center gap-2 text-sm text-stone-300">
+                  <Timer className="h-4 w-4 text-gold" />
+                  Conditioning is on the schedule today.
+                </p>
+                <div className="flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
+                  <Link
+                    href="/dashboard?view=conditioning"
+                    className="rounded-full bg-gold px-6 py-2.5 text-sm font-semibold text-black transition hover:brightness-110"
+                  >
+                    Start Conditioning
+                  </Link>
+                  <Link
+                    href="/dashboard"
+                    className="rounded-full border border-stone-700 px-6 py-2.5 text-sm font-semibold text-cream transition hover:border-gold hover:text-gold"
+                  >
+                    Save for later
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <Link
+                href="/dashboard"
+                className="rounded-full bg-gold px-6 py-2.5 text-sm font-semibold text-black transition hover:brightness-110"
+              >
+                Finish Workout
+              </Link>
+            )}
           </div>
         )}
       </div>

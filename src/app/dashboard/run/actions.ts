@@ -15,11 +15,20 @@ export async function saveRun(formData: FormData) {
   const distanceRaw = String(formData.get("distanceMiles") || "").trim();
   const distanceMiles = distanceRaw ? parseFloat(distanceRaw) : null;
 
+  const intOrNull = (key: string) => {
+    const raw = String(formData.get(key) || "").trim();
+    const n = raw ? parseInt(raw, 10) : NaN;
+    return Number.isFinite(n) ? n : null;
+  };
+
   const { error } = await supabase.from("runs").insert({
     athlete_id: user.id,
     started_at: startedAt,
     duration_seconds: durationSeconds,
     distance_miles: distanceMiles && Number.isFinite(distanceMiles) ? distanceMiles : null,
+    fastest_mile_seconds: intOrNull("fastestMileSeconds"),
+    fastest_5k_seconds: intOrNull("fastest5kSeconds"),
+    fastest_10k_seconds: intOrNull("fastest10kSeconds"),
   });
   if (error) throw new Error(error.message);
 

@@ -1,7 +1,13 @@
-import { Flame, Trophy, TrendingUp, Dumbbell, Timer } from "lucide-react";
+import { Flame, Trophy, TrendingUp, Dumbbell, Timer, Gauge, Route } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 import { addDays, formatDate, startOfWeek } from "@/lib/dates";
+
+function formatSplit(seconds: number) {
+  const m = Math.floor(seconds / 60);
+  const s = Math.round(seconds % 60);
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
 
 type SetLogRow = {
   reps_completed: number | null;
@@ -109,12 +115,38 @@ export default async function StatsContent({ userId }: { userId: string }) {
     cursor = addDays(cursor, -1);
   }
 
+  const { data: runs } = await supabase
+    .from("runs")
+    .select("distance_miles, fastest_mile_seconds, fastest_5k_seconds, fastest_10k_seconds")
+    .eq("athlete_id", userId);
+
+  const totalMiles = (runs ?? []).reduce((sum, r) => sum + (r.distance_miles ?? 0), 0);
+  const bestOf = (values: (number | null)[]) => {
+    const real = values.filter((v): v is number => v !== null);
+    return real.length ? Math.min(...real) : null;
+  };
+  const fastestMile = bestOf((runs ?? []).map((r) => r.fastest_mile_seconds));
+  const fastest5k = bestOf((runs ?? []).map((r) => r.fastest_5k_seconds));
+  const fastest10k = bestOf((runs ?? []).map((r) => r.fastest_10k_seconds));
+
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="font-display text-4xl tracking-wide text-cream">YOUR STATS</h1>
         <p className="text-stone-400">Weight lifted, personal records, and recent conditioning.</p>
       </div>
+
+      {streak > 0 && (
+        <div className="flex items-center gap-3 rounded-2xl border border-gold/30 bg-gold/5 p-4">
+          <Flame className="h-6 w-6 text-gold" />
+          <p className="text-cream">
+            <span className="font-display text-2xl text-gold">{streak}</span>{" "}
+            day{streak === 1 ? "" : "s"} in a row — keep it going.
+          </p>
+        </div>
+      )}
+
+      <h2 className="font-display text-2xl tracking-wide text-gold">LIFTING</h2>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         {stats.map(({ icon: Icon, label, value }) => (
@@ -130,16 +162,6 @@ export default async function StatsContent({ userId }: { userId: string }) {
           </div>
         ))}
       </div>
-
-      {streak > 0 && (
-        <div className="flex items-center gap-3 rounded-2xl border border-gold/30 bg-gold/5 p-4">
-          <Flame className="h-6 w-6 text-gold" />
-          <p className="text-cream">
-            <span className="font-display text-2xl text-gold">{streak}</span>{" "}
-            day{streak === 1 ? "" : "s"} in a row — keep it going.
-          </p>
-        </div>
-      )}
 
       <div className="rounded-2xl border border-stone-800 bg-stone-900 p-5">
         <h2 className="font-display text-xl tracking-wide text-cream">WEEKLY VOLUME</h2>
@@ -181,6 +203,39 @@ export default async function StatsContent({ userId }: { userId: string }) {
             ))}
           </ul>
         )}
+      </div>
+
+      <h2 className="font-display text-2xl tracking-wide text-gold">RUNNING</h2>
+
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div className="rounded-2xl border border-stone-800 bg-gradient-to-br from-stone-900 to-black p-5">
+          <Route className="h-5 w-5 text-gold" />
+          <p className="font-display mt-2 text-3xl leading-none text-cream">
+            {totalMiles.toFixed(1)}
+          </p>
+          <p className="text-xs text-stone-500">Miles ran · all-time</p>
+        </div>
+        <div className="rounded-2xl border border-stone-800 bg-gradient-to-br from-stone-900 to-black p-5">
+          <Gauge className="h-5 w-5 text-gold" />
+          <p className="font-display mt-2 text-3xl leading-none text-cream">
+            {fastestMile ? formatSplit(fastestMile) : "—"}
+          </p>
+          <p className="text-xs text-stone-500">Fastest mile</p>
+        </div>
+        <div className="rounded-2xl border border-stone-800 bg-gradient-to-br from-stone-900 to-black p-5">
+          <Gauge className="h-5 w-5 text-gold" />
+          <p className="font-display mt-2 text-3xl leading-none text-cream">
+            {fastest5k ? formatSplit(fastest5k) : "—"}
+          </p>
+          <p className="text-xs text-stone-500">Fastest 5K</p>
+        </div>
+        <div className="rounded-2xl border border-stone-800 bg-gradient-to-br from-stone-900 to-black p-5">
+          <Gauge className="h-5 w-5 text-gold" />
+          <p className="font-display mt-2 text-3xl leading-none text-cream">
+            {fastest10k ? formatSplit(fastest10k) : "—"}
+          </p>
+          <p className="text-xs text-stone-500">Fastest 10K</p>
+        </div>
       </div>
 
       <div className="rounded-2xl border border-stone-800 bg-stone-900 p-5">

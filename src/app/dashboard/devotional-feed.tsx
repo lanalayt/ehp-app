@@ -1,6 +1,6 @@
-import { Cross } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/dates";
+import LatinCross from "./latin-cross";
 
 export default async function DevotionalFeed({ today }: { today: string }) {
   const supabase = await createClient();
@@ -15,7 +15,7 @@ export default async function DevotionalFeed({ today }: { today: string }) {
   if (!devotionals || devotionals.length === 0) {
     return (
       <div className="flex flex-col items-center gap-3 rounded-2xl border border-stone-800 bg-stone-900 p-10 text-center">
-        <Cross className="h-10 w-10 text-gold" />
+        <LatinCross className="h-10 w-10 text-gold" />
         <h1 className="font-display text-3xl tracking-wide text-cream">NOTHING POSTED YET</h1>
         <p className="text-stone-400">Your coach hasn&apos;t written today&apos;s devotional yet.</p>
       </div>
@@ -28,7 +28,7 @@ export default async function DevotionalFeed({ today }: { today: string }) {
     <div className="flex flex-col gap-5">
       <div className="rounded-2xl border border-gold/30 bg-gradient-to-br from-stone-900 to-black p-6">
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-gold">
-          <Cross className="h-4 w-4" />
+          <LatinCross className="h-4 w-4" />
           {formatDate(latest.devotional_date, { weekday: "long", month: "long", day: "numeric" })}
         </div>
         <h1 className="font-display mt-1 text-3xl tracking-wide text-cream">{latest.title}</h1>

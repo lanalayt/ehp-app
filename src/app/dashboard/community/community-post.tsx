@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Cross, MessageCircle, Trash2 } from "lucide-react";
+import { MessageCircle, Trash2 } from "lucide-react";
 import { formatDate } from "@/lib/dates";
+import LatinCross from "../latin-cross";
 import { createComment, deleteComment, deletePost, toggleLike } from "./actions";
 
 type Comment = {
@@ -83,7 +84,7 @@ export default function CommunityPost({
               likedByMe ? "text-gold" : "text-stone-400 hover:text-gold"
             }`}
           >
-            <Cross className="h-4 w-4" fill={likedByMe ? "currentColor" : "none"} />
+            <LatinCross className="h-4 w-4" />
             {likeCount > 0 && likeCount}
           </button>
         </form>

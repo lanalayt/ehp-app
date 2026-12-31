@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Cross } from "lucide-react";
+import LatinCross from "./latin-cross";
 import { upsertDevotional } from "./actions";
 
 export default function DevotionalForm({
@@ -25,7 +25,7 @@ export default function DevotionalForm({
       className="flex flex-col gap-3 rounded-2xl border border-stone-800 bg-stone-900 p-5"
     >
       <div className="flex items-center gap-2">
-        <Cross className="h-4 w-4 text-gold" />
+        <LatinCross className="h-4 w-4 text-gold" />
         <h2 className="font-display text-xl tracking-wide text-cream">DAILY GOSPEL</h2>
       </div>
 

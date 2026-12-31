@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Flame, ChevronLeft, ChevronRight, Cross, Dumbbell } from "lucide-react";
+import { Flame, ChevronLeft, ChevronRight, Dumbbell } from "lucide-react";
+import LatinCross from "./latin-cross";
 import { createClient } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 import { addDays, formatDate, isDate } from "@/lib/dates";
@@ -33,7 +34,7 @@ export default async function AthleteView({
       active={view}
       items={[
         { key: "workouts", label: "Workouts", icon: Dumbbell, href: "/dashboard?view=workouts" },
-        { key: "gospel", label: "Daily Gospel", icon: Cross, href: "/dashboard?view=gospel" },
+        { key: "gospel", label: "Daily Gospel", icon: LatinCross, href: "/dashboard?view=gospel" },
       ]}
     />
   );

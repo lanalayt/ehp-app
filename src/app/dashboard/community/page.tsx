@@ -1,14 +1,15 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Hammer, ShieldCheck, Swords, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import CircleTabs from "../circle-tabs";
 import CommunityCompose from "./community-compose";
 import CommunityPost from "./community-post";
 
 const BOARDS = [
-  { id: "everyone", label: "Everyone" },
-  { id: "coach_only", label: "Coach Only" },
-  { id: "built", label: "Built" },
-  { id: "train", label: "Train" },
+  { id: "everyone", label: "Everyone", icon: Users },
+  { id: "coach_only", label: "Coach Only", icon: ShieldCheck },
+  { id: "built", label: "Built", icon: Hammer },
+  { id: "train", label: "Train", icon: Swords },
 ];
 
 type PostRow = {
@@ -84,21 +85,15 @@ export default async function CommunityPage({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap gap-2">
-        {BOARDS.map((b) => (
-          <Link
-            key={b.id}
-            href={`/dashboard/community?board=${b.id}`}
-            className={`rounded-full border px-4 py-1.5 text-sm font-medium transition ${
-              board === b.id
-                ? "border-gold bg-gold/15 text-gold"
-                : "border-stone-700 text-stone-400 hover:border-gold hover:text-gold"
-            }`}
-          >
-            {b.label}
-          </Link>
-        ))}
-      </div>
+      <CircleTabs
+        active={board}
+        items={BOARDS.map((b) => ({
+          key: b.id,
+          label: b.label,
+          icon: b.icon,
+          href: `/dashboard/community?board=${b.id}`,
+        }))}
+      />
 
       {canPost ? (
         <CommunityCompose board={board} />

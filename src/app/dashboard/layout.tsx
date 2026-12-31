@@ -1,7 +1,9 @@
 import Image from "next/image";
+import Link from "next/link";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { Settings } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import CoachTabs from "./coach-tabs";
 import LogoutButton from "./logout-button";
@@ -58,6 +60,13 @@ export default async function DashboardLayout({
         </div>
         <div className="flex items-center gap-3">
           {isCoach && <ViewModeToggle mode={inAthleteMode ? "athlete" : "coach"} />}
+          <Link
+            href="/dashboard/settings"
+            aria-label="Settings"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-stone-700 text-stone-400 transition hover:border-gold hover:text-gold"
+          >
+            <Settings className="h-4 w-4" />
+          </Link>
           <LogoutButton />
         </div>
       </header>

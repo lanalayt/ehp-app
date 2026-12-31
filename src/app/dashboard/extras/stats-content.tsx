@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { Flame, Trophy, TrendingUp, Dumbbell, Timer } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
@@ -27,12 +26,8 @@ function volumeOf(rows: SetLogRow[]) {
   return rows.reduce((sum, l) => sum + (l.reps_completed ?? 0) * (l.weight_used ?? 0), 0);
 }
 
-export default async function StatsPage() {
+export default async function StatsContent({ userId }: { userId: string }) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
 
   const today = await getToday();
   const weekStart = startOfWeek(today);
@@ -44,7 +39,7 @@ export default async function StatsPage() {
     .select(
       "reps_completed, weight_used, workout_exercises!inner(name, section, workouts!inner(workout_date), substitute:exercises!workout_exercises_substituted_exercise_id_fkey(name))"
     )
-    .eq("athlete_id", user.id)
+    .eq("athlete_id", userId)
     .overrideTypes<SetLogRow[], { merge: false }>();
 
   const weightsLogs = (logs ?? []).filter(
@@ -98,7 +93,7 @@ export default async function StatsPage() {
     .select(
       "result, conditioning_blocks!inner(format, workouts!inner(title, workout_date))"
     )
-    .eq("athlete_id", user.id)
+    .eq("athlete_id", userId)
     .order("logged_at", { ascending: false })
     .limit(10)
     .overrideTypes<ConditioningLogRow[], { merge: false }>();

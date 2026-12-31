@@ -4,10 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const LINKS = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/dashboard/schedule", label: "Schedule" },
-  { href: "/dashboard/stats", label: "Stats" },
-  { href: "/dashboard/settings", label: "Settings" },
+  { href: "/dashboard", label: "Training" },
+  { href: "/dashboard/community", label: "Community" },
+  { href: "/dashboard/extras", label: "Extras" },
 ];
 
 export default function Nav() {

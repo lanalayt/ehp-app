@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { Flame, ChevronLeft, ChevronRight } from "lucide-react";
+import { Flame, ChevronLeft, ChevronRight, Cross, Dumbbell } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 import { addDays, formatDate, isDate } from "@/lib/dates";
 import { getWorkoutPlayerData } from "@/lib/workout-player-data";
+import CircleTabs from "./circle-tabs";
+import DevotionalFeed from "./devotional-feed";
 import TrainingBlockCard from "./training-block-card";
 import WorkoutDayCard from "./workout-day-card";
 
@@ -13,15 +15,37 @@ const dayLink =
 export default async function AthleteView({
   userId,
   date: requestedDate,
+  view: requestedView,
 }: {
   userId: string;
   date: unknown;
+  view: unknown;
 }) {
   const supabase = await createClient();
 
   const today = await getToday();
   const date = isDate(requestedDate) ? requestedDate : today;
   const isFuture = date > today;
+  const view = requestedView === "gospel" ? "gospel" : "workouts";
+
+  const trainingCircles = (
+    <CircleTabs
+      active={view}
+      items={[
+        { key: "workouts", label: "Workouts", icon: Dumbbell, href: "/dashboard?view=workouts" },
+        { key: "gospel", label: "Daily Gospel", icon: Cross, href: "/dashboard?view=gospel" },
+      ]}
+    />
+  );
+
+  if (view === "gospel") {
+    return (
+      <div className="flex flex-col gap-5">
+        {trainingCircles}
+        <DevotionalFeed today={today} />
+      </div>
+    );
+  }
 
   // Row level security limits these to the athlete's program and own workouts.
   const [{ data: workouts }, { data: profile }] = await Promise.all([
@@ -35,6 +59,8 @@ export default async function AthleteView({
 
   return (
     <div className="flex flex-col gap-5">
+      {trainingCircles}
+
       <div className="flex items-center justify-between gap-2">
         <Link href={`/dashboard?date=${addDays(date, -1)}`} className={dayLink}>
           <ChevronLeft className="h-4 w-4" />

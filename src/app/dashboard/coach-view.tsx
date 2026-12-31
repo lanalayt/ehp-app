@@ -5,6 +5,7 @@ import AssignWorkoutForm from "./assign-workout-form";
 import DeleteWorkoutButton from "./delete-workout-button";
 import AllWorkoutsSearch, { type WorkoutRow } from "./all-workouts-search";
 import CoachingCodes from "./coaching-codes";
+import DevotionalForm from "./devotional-form";
 import ExerciseLibrary, { type ExerciseRow } from "./exercise-library";
 import FeedbackForm from "./feedback-form";
 import UploadProgramForm from "./upload-program-form";
@@ -55,6 +56,12 @@ export default async function CoachView({ tab = "train" }: { tab?: string }) {
   }));
 
   const today = await getToday();
+
+  const { data: todaysDevotional } = await supabase
+    .from("devotionals")
+    .select("title, body")
+    .eq("devotional_date", today)
+    .maybeSingle();
 
   const { data: workouts } = await supabase
     .from("workouts")
@@ -181,6 +188,12 @@ export default async function CoachView({ tab = "train" }: { tab?: string }) {
           </div>
         ))}
       </div>
+
+      <DevotionalForm
+        today={today}
+        existingTitle={todaysDevotional?.title ?? ""}
+        existingBody={todaysDevotional?.body ?? ""}
+      />
 
       {tab === "all" ? (
         <>

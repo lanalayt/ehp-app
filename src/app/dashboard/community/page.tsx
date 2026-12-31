@@ -49,12 +49,18 @@ export default async function CommunityPage({
     .single();
   const isCoach = profile?.role === "coach";
 
-  const { data: posts } = await supabase
+  const { data: posts, error: postsError } = await supabase
     .from("community_posts")
-    .select("id, author_id, body, created_at, profiles(full_name, role)")
+    .select(
+      "id, author_id, body, created_at, profiles!community_posts_author_id_fkey(full_name, role)"
+    )
     .eq("board", board)
     .order("created_at", { ascending: false })
     .overrideTypes<PostRow[], { merge: false }>();
+
+  if (postsError) {
+    console.error("community_posts select failed:", postsError);
+  }
 
   const postIds = (posts ?? []).map((p) => p.id);
 
@@ -65,7 +71,9 @@ export default async function CommunityPage({
     postIds.length
       ? supabase
           .from("community_comments")
-          .select("id, post_id, author_id, body, created_at, profiles(full_name)")
+          .select(
+            "id, post_id, author_id, body, created_at, profiles!community_comments_author_id_fkey(full_name)"
+          )
           .in("post_id", postIds)
           .order("created_at")
           .overrideTypes<CommentRow[], { merge: false }>()
@@ -100,7 +108,13 @@ export default async function CommunityPage({
         </p>
       )}
 
-      {(posts ?? []).length === 0 && (
+      {postsError && (
+        <p className="rounded-2xl border border-red-900 bg-red-950/50 p-4 text-sm text-red-300">
+          Couldn&apos;t load posts: {postsError.message}
+        </p>
+      )}
+
+      {!postsError && (posts ?? []).length === 0 && (
         <p className="rounded-2xl border border-stone-800 bg-stone-900 p-6 text-center text-sm text-stone-400">
           Nothing posted here yet.
         </p>

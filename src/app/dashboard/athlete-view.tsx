@@ -37,7 +37,7 @@ export default async function AthleteView({
   const trainingCircles = (
     <CircleTabs
       active={view}
-      size="sm"
+      fit
       items={[
         { key: "gospel", label: "Daily Gospel", icon: LatinCross, href: "/dashboard?view=gospel" },
         { key: "workouts", label: "Lifting", icon: Dumbbell, href: "/dashboard?view=workouts" },

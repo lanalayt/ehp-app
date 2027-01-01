@@ -134,6 +134,7 @@ export default async function AthleteView({
               warmupItems={warmupItems}
               weightsExercises={weightsExercises.map((ex) => ({
                 id: ex.id,
+                displayLabel: ex.displayLabel,
                 displayName: ex.displayName,
                 targetSets: ex.targetSets,
                 targetReps: ex.targetReps,

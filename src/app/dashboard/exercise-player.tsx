@@ -107,7 +107,12 @@ export default function ExercisePlayer({
           <Dumbbell className="h-6 w-6 text-stone-500" />
         </div>
         <div>
-          <h3 className="font-display text-3xl tracking-wide text-cream">{exercise.displayName}</h3>
+          <h3 className="font-display text-3xl tracking-wide text-cream">
+            {exercise.displayLabel && (
+              <span className="mr-2 text-gold">{exercise.displayLabel}.</span>
+            )}
+            {exercise.displayName}
+          </h3>
           {exercise.wasSubstituted && (
             <p className="text-xs text-stone-500">Swapped from {exercise.originalName}</p>
           )}

@@ -18,6 +18,7 @@ export type ConditioningData = {
 
 export type WeightsExerciseData = {
   id: string;
+  displayLabel: string | null;
   displayName: string;
   originalName: string;
   wasSubstituted: boolean;
@@ -43,6 +44,7 @@ type ExerciseRow = {
   id: string;
   section: string;
   name: string;
+  display_label: string | null;
   target_sets: number;
   target_reps: string;
   target_weight: string | null;
@@ -87,7 +89,7 @@ export async function getWorkoutPlayerData(
   const { data: exercises } = await supabase
     .from("workout_exercises")
     .select(
-      "id, section, name, target_sets, target_reps, target_weight, target_percent, rest_seconds, is_timed, order_index, exercise_id, substituted_exercise_id, substitute:exercises!workout_exercises_substituted_exercise_id_fkey(name)"
+      "id, section, name, display_label, target_sets, target_reps, target_weight, target_percent, rest_seconds, is_timed, order_index, exercise_id, substituted_exercise_id, substitute:exercises!workout_exercises_substituted_exercise_id_fkey(name)"
     )
     .eq("workout_id", workout.id)
     .order("order_index")
@@ -260,6 +262,7 @@ export async function getWorkoutPlayerData(
 
       return {
         id: exercise.id,
+        displayLabel: exercise.display_label,
         displayName: exercise.substitute?.name ?? exercise.name,
         originalName: exercise.name,
         wasSubstituted: Boolean(exercise.substitute),

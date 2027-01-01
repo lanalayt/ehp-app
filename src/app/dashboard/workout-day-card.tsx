@@ -18,6 +18,7 @@ import { repeatWorkout } from "./actions";
 type WarmupItem = { id: string; name: string };
 type WeightsExercise = {
   id: string;
+  displayLabel: string | null;
   displayName: string;
   targetSets: number;
   targetReps: string;
@@ -161,7 +162,12 @@ export default function WorkoutDayCard({
                 <ul className="mt-2 flex flex-col gap-1.5">
                   {weightsExercises.map((ex) => (
                     <li key={ex.id} className="flex items-center justify-between gap-3 text-sm">
-                      <span className="text-cream">{ex.displayName}</span>
+                      <span className="text-cream">
+                        {ex.displayLabel && (
+                          <span className="mr-1.5 text-gold">{ex.displayLabel}.</span>
+                        )}
+                        {ex.displayName}
+                      </span>
                       <span className="shrink-0 text-stone-400">
                         {ex.targetSets} × {ex.targetReps}
                         {ex.isTimed ? "s" : ""}

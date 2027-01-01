@@ -146,11 +146,11 @@ export default async function PlayPage({
               <>
                 <p className="flex items-center gap-2 text-sm text-stone-300">
                   <Timer className="h-4 w-4 text-gold" />
-                  Conditioning is on the schedule today.
+                  Conditioning is on the schedule for this workout.
                 </p>
                 <div className="flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
                   <Link
-                    href="/dashboard?view=conditioning"
+                    href={`/dashboard?view=conditioning&date=${workout.workout_date}`}
                     className="rounded-full bg-gold px-6 py-2.5 text-sm font-semibold text-black transition hover:brightness-110"
                   >
                     Start Conditioning

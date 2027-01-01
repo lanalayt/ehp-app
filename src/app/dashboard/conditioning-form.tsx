@@ -8,9 +8,11 @@ import ConditioningFields from "./conditioning-fields";
 export default function ConditioningForm({
   athletes,
   defaultAssignTo = "",
+  exercises,
 }: {
   athletes: Athlete[];
   defaultAssignTo?: string;
+  exercises: string[];
 }) {
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
@@ -37,7 +39,7 @@ export default function ConditioningForm({
         className={inputClass}
       />
 
-      <ConditioningFields />
+      <ConditioningFields exercises={exercises} />
 
       <button
         type="submit"

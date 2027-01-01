@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import { inputClass } from "./assign-to-select";
+import ExerciseAutocomplete from "./exercise-autocomplete";
 
 type FieldKey = "timeCap" | "rounds" | "work" | "interval";
 
@@ -38,12 +39,14 @@ export default function ConditioningFields({
   defaultValues = {},
   defaultMovements,
   defaultNotes = "",
+  exercises = [],
 }: {
   defaultName?: string;
   defaultFormatLabel?: string;
   defaultValues?: Partial<Record<FieldKey, string>>;
   defaultMovements?: ConditioningMovementDefault[];
   defaultNotes?: string;
+  exercises?: string[];
 }) {
   const matchedFormat = FORMATS.find(
     (f) => f.label.toLowerCase() === defaultFormatLabel.toLowerCase()
@@ -126,14 +129,15 @@ export default function ConditioningFields({
       {movementRows.map((row) => (
         <div key={row.key} className="flex min-w-0 gap-2">
           <input type="hidden" name="movementId" value={row.id} />
-          <input
-            type="text"
-            name="conditioningMovement"
-            placeholder="Movement (e.g. Burpees)"
-            autoComplete="off"
-            defaultValue={row.name}
-            className={`min-w-0 flex-1 ${inputClass}`}
-          />
+          <div className="min-w-0 flex-1">
+            <ExerciseAutocomplete
+              name="conditioningMovement"
+              placeholder="Movement (e.g. Burpees)"
+              exercises={exercises}
+              defaultValue={row.name}
+              className="w-full"
+            />
+          </div>
           <input
             type="text"
             name="conditioningMovementReps"

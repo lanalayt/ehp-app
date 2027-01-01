@@ -200,7 +200,7 @@ export default function AssignWorkoutForm({
             Remove
           </button>
         </div>
-        <ConditioningFields />
+        <ConditioningFields exercises={exercises} />
       </div>
       )}
 

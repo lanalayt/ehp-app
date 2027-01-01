@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getAllExercises } from "@/lib/exercise-list";
 import { trainingProgramName } from "@/lib/training-programs";
 import ConditioningForm from "../../conditioning-form";
 
@@ -28,5 +29,7 @@ export default async function AddConditioningPage() {
     training_program: trainingProgramName(a.training_program),
   }));
 
-  return <ConditioningForm athletes={athleteOptions} />;
+  const exerciseNames = (await getAllExercises(supabase)).map((e) => e.name);
+
+  return <ConditioningForm athletes={athleteOptions} exercises={exerciseNames} />;
 }

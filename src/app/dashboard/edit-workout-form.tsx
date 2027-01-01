@@ -230,6 +230,7 @@ export default function EditWorkoutForm({
             </button>
           </div>
           <ConditioningFields
+            exercises={exercises}
             defaultName={conditioning?.name ?? ""}
             defaultFormatLabel={conditioning?.format ?? ""}
             defaultValues={{

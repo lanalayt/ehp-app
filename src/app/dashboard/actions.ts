@@ -177,6 +177,98 @@ export async function assignWorkout(formData: FormData) {
   revalidatePath("/dashboard");
 }
 
+// Attaches a conditioning block to whatever workout already exists for this
+// program/date, creating a bare one if there isn't one yet — lets a coach
+// assign conditioning on its own, without building out a full lifting day.
+export async function addConditioning(formData: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not logged in");
+
+  const assignTo = String(formData.get("assignTo"));
+  const workoutDate = String(formData.get("workoutDate"));
+  const conditioningFormat = String(formData.get("conditioningFormat") || "").trim();
+  if (!conditioningFormat) throw new Error("Format is required");
+
+  const group = groupProgram(assignTo);
+
+  const { data: program, error: programError } = group
+    ? await supabase
+        .from("programs")
+        .upsert(
+          { coach_id: user.id, track: group.id, name: group.name },
+          { onConflict: "track" }
+        )
+        .select("id")
+        .single()
+    : await supabase
+        .from("programs")
+        .insert({ coach_id: user.id, athlete_id: assignTo, name: "Conditioning" })
+        .select("id")
+        .single();
+  if (programError) throw new Error(programError.message);
+
+  const { data: existingWorkout } = await supabase
+    .from("workouts")
+    .select("id")
+    .eq("program_id", program.id)
+    .eq("workout_date", workoutDate)
+    .limit(1)
+    .maybeSingle();
+
+  let workoutId = existingWorkout?.id as string | undefined;
+  if (!workoutId) {
+    const { data: workout, error: workoutError } = await supabase
+      .from("workouts")
+      .insert({ program_id: program.id, title: "Conditioning", workout_date: workoutDate })
+      .select("id")
+      .single();
+    if (workoutError) throw new Error(workoutError.message);
+    workoutId = workout.id;
+  }
+
+  const timeCap = formData.get("conditioningTimeCap");
+  const rounds = formData.get("conditioningRounds");
+  const rest = formData.get("conditioningRest");
+  const notes = String(formData.get("conditioningNotes") || "").trim();
+
+  const { data: block, error: blockError } = await supabase
+    .from("conditioning_blocks")
+    .insert({
+      workout_id: workoutId,
+      format: conditioningFormat,
+      time_cap_minutes: timeCap ? parseInt(String(timeCap), 10) : null,
+      rounds: rounds ? parseInt(String(rounds), 10) : null,
+      rest_seconds: rest ? parseInt(String(rest), 10) : null,
+      notes: notes || null,
+    })
+    .select("id")
+    .single();
+  if (blockError) throw new Error(blockError.message);
+
+  const movementNames = formData.getAll("conditioningMovement") as string[];
+  const movementRepsOrDistance = formData.getAll("conditioningMovementReps") as string[];
+  const movements = movementNames
+    .map((name, i) => ({
+      conditioning_block_id: block.id,
+      name,
+      reps_or_distance: movementRepsOrDistance[i] || "",
+      order_index: i,
+    }))
+    .filter((m) => m.name.trim() !== "");
+
+  if (movements.length > 0) {
+    const { error: movementsError } = await supabase
+      .from("conditioning_movements")
+      .insert(movements);
+    if (movementsError) throw new Error(movementsError.message);
+  }
+
+  revalidatePath("/dashboard");
+}
+
 export async function logConditioning(formData: FormData) {
   const supabase = await createClient();
   const {

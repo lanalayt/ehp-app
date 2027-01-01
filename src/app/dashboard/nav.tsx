@@ -10,12 +10,13 @@ const LINKS = [
   { href: "/dashboard/extras", label: "Extras" },
 ];
 
-export default function Nav() {
+export default function Nav({ isCoach = false }: { isCoach?: boolean }) {
   const pathname = usePathname();
+  const links = isCoach ? [...LINKS, { href: "/dashboard/add", label: "Add" }] : LINKS;
 
   return (
     <nav className="flex justify-center gap-8 border-b border-stone-800 bg-black px-6">
-      {LINKS.map(({ href, label }) => (
+      {links.map(({ href, label }) => (
         <Link
           key={href}
           href={href}

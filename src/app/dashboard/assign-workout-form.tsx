@@ -19,6 +19,7 @@ export default function AssignWorkoutForm({
   const [weightsRows, setWeightsRows] = useState([0]);
   const [movementRows, setMovementRows] = useState([0]);
   const [timedRows, setTimedRows] = useState<Record<number, boolean>>({});
+  const [includeConditioning, setIncludeConditioning] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
 
@@ -33,6 +34,7 @@ export default function AssignWorkoutForm({
         setWeightsRows([0]);
         setMovementRows([0]);
         setTimedRows({});
+        setIncludeConditioning(false);
       }}
       className="flex flex-col gap-3 rounded-2xl border border-stone-800 bg-stone-900 p-5"
     >
@@ -182,8 +184,29 @@ export default function AssignWorkoutForm({
         </button>
       </div>
 
+      {!includeConditioning ? (
+        <button
+          type="button"
+          onClick={() => setIncludeConditioning(true)}
+          className="flex w-fit items-center gap-1 border-t border-stone-800 pt-3 text-sm font-medium text-gold"
+        >
+          <Plus className="h-4 w-4" />
+          Include conditioning
+        </button>
+      ) : (
       <div className="flex flex-col gap-2 border-t border-stone-800 pt-3">
-        <p className="text-sm font-medium text-stone-300">Conditioning</p>
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-medium text-stone-300">Conditioning</p>
+          <button
+            type="button"
+            onClick={() => setIncludeConditioning(false)}
+            aria-label="Remove conditioning"
+            className="flex items-center gap-1 text-xs font-medium text-stone-500 transition hover:text-red-400"
+          >
+            <X className="h-3.5 w-3.5" />
+            Remove
+          </button>
+        </div>
         <input
           type="text"
           name="conditioningFormat"
@@ -255,6 +278,7 @@ export default function AssignWorkoutForm({
           className={inputClass}
         />
       </div>
+      )}
 
       <button
         type="submit"

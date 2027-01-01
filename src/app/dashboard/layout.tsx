@@ -23,7 +23,7 @@ export default async function DashboardLayout({
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, avatar_url")
+    .select("full_name, avatar_url, role")
     .eq("id", user.id)
     .single();
 
@@ -55,7 +55,7 @@ export default async function DashboardLayout({
           </Link>
         </div>
       </header>
-      <Nav />
+      <Nav isCoach={profile?.role === "coach"} />
       <TimeZone current={tz} />
       <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">{children}</main>
     </div>

@@ -144,6 +144,7 @@ export async function assignWorkout(formData: FormData) {
   if (conditioningFormat) {
     const timeCap = formData.get("conditioningTimeCap");
     const rounds = formData.get("conditioningRounds");
+    const work = formData.get("conditioningWork");
     const rest = formData.get("conditioningRest");
     const notes = String(formData.get("conditioningNotes") || "").trim();
 
@@ -154,6 +155,7 @@ export async function assignWorkout(formData: FormData) {
         format: conditioningFormat,
         time_cap_minutes: timeCap ? parseInt(String(timeCap), 10) : null,
         rounds: rounds ? parseInt(String(rounds), 10) : null,
+        work_seconds: work ? parseInt(String(work), 10) : null,
         rest_seconds: rest ? parseInt(String(rest), 10) : null,
         notes: notes || null,
       })
@@ -195,6 +197,7 @@ export async function addConditioning(formData: FormData) {
 
   const assignTo = String(formData.get("assignTo"));
   const workoutDate = String(formData.get("workoutDate"));
+  const title = String(formData.get("title") || "").trim();
   const conditioningFormat = String(formData.get("conditioningFormat") || "").trim();
   if (!conditioningFormat) throw new Error("Format is required");
 
@@ -228,7 +231,11 @@ export async function addConditioning(formData: FormData) {
   if (!workoutId) {
     const { data: workout, error: workoutError } = await supabase
       .from("workouts")
-      .insert({ program_id: program.id, title: "Conditioning", workout_date: workoutDate })
+      .insert({
+        program_id: program.id,
+        title: title || "Conditioning",
+        workout_date: workoutDate,
+      })
       .select("id")
       .single();
     if (workoutError) throw new Error(workoutError.message);
@@ -237,6 +244,7 @@ export async function addConditioning(formData: FormData) {
 
   const timeCap = formData.get("conditioningTimeCap");
   const rounds = formData.get("conditioningRounds");
+  const work = formData.get("conditioningWork");
   const rest = formData.get("conditioningRest");
   const notes = String(formData.get("conditioningNotes") || "").trim();
 
@@ -247,6 +255,7 @@ export async function addConditioning(formData: FormData) {
       format: conditioningFormat,
       time_cap_minutes: timeCap ? parseInt(String(timeCap), 10) : null,
       rounds: rounds ? parseInt(String(rounds), 10) : null,
+      work_seconds: work ? parseInt(String(work), 10) : null,
       rest_seconds: rest ? parseInt(String(rest), 10) : null,
       notes: notes || null,
     })

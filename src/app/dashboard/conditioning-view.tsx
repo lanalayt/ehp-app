@@ -62,6 +62,7 @@ export default async function ConditioningView({
               {[
                 conditioning.timeCapMinutes && `${conditioning.timeCapMinutes} min cap`,
                 conditioning.rounds && `${conditioning.rounds} rounds`,
+                conditioning.workSeconds && `${conditioning.workSeconds}s work`,
                 conditioning.restSeconds && `${conditioning.restSeconds}s rest`,
               ]
                 .filter(Boolean)

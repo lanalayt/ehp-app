@@ -146,44 +146,37 @@ export default function WeightsRow({
         )}
       </div>
 
-      <div className="ml-11 flex flex-col gap-2">
+      <div className="ml-11 flex flex-col gap-1.5">
         {row.sets.map((set, i) => (
-          <div key={i} className="rounded-md border border-stone-800 p-2">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="text-xs font-semibold text-stone-400">Set {i + 1}</span>
-              {row.sets.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => removeSet(i)}
-                  aria-label="Remove set"
-                  className="flex h-7 w-7 items-center justify-center rounded-md border border-stone-700 text-stone-500 transition hover:border-red-400 hover:text-red-400"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-              <label className="flex flex-col gap-1 text-xs font-medium text-stone-400">
+          <div
+            key={i}
+            className="flex items-start gap-2 rounded-md border border-stone-800 p-1.5"
+          >
+            <span className="mt-2 w-9 shrink-0 text-xs font-semibold text-stone-400">
+              Set {i + 1}
+            </span>
+            <div className="grid flex-1 grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
+              <label className="flex flex-col gap-0.5 text-xs font-medium text-stone-400">
                 {row.timed ? "Time (sec)" : "Reps"}
                 <input
                   type="text"
                   value={set.reps}
                   onChange={(e) => updateSet(i, { reps: e.target.value })}
-                  className={`${inputClass} w-full py-2 text-base sm:w-24`}
+                  className={`${inputClass} w-full py-1.5 text-base sm:w-24`}
                 />
               </label>
-              <label className="flex flex-col gap-1 text-xs font-medium text-stone-400">
+              <label className="flex flex-col gap-0.5 text-xs font-medium text-stone-400">
                 Weight
                 <input
                   type="text"
                   value={set.weight}
                   onChange={(e) => updateSet(i, { weight: e.target.value })}
-                  className={`${inputClass} w-full py-2 text-base sm:w-24`}
+                  className={`${inputClass} w-full py-1.5 text-base sm:w-24`}
                 />
               </label>
               <label
                 title="Optional — recommends a weight from the athlete's estimated max for this lift"
-                className="col-span-2 flex flex-col gap-1 text-xs font-medium text-stone-400 sm:col-span-1"
+                className="col-span-2 flex flex-col gap-0.5 text-xs font-medium text-stone-400 sm:col-span-1"
               >
                 % of max
                 <input
@@ -191,10 +184,20 @@ export default function WeightsRow({
                   step="1"
                   value={set.percent}
                   onChange={(e) => updateSet(i, { percent: e.target.value })}
-                  className={`${inputClass} w-full py-2 text-base sm:w-24`}
+                  className={`${inputClass} w-full py-1.5 text-base sm:w-24`}
                 />
               </label>
             </div>
+            {row.sets.length > 1 && (
+              <button
+                type="button"
+                onClick={() => removeSet(i)}
+                aria-label="Remove set"
+                className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-stone-700 text-stone-500 transition hover:border-red-400 hover:text-red-400"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
         ))}
         <button

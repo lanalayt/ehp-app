@@ -105,7 +105,7 @@ export default async function AthleteView({
 
       {await Promise.all(
         (workouts ?? []).map(async (workout) => {
-          const { warmupItems, weightsExercises } = await getWorkoutPlayerData(
+          const { warmupItems, weightsExercises, conditioning } = await getWorkoutPlayerData(
             supabase,
             userId,
             workout
@@ -142,6 +142,19 @@ export default async function AthleteView({
                 targetPercent: ex.targetPercent,
                 isTimed: ex.isTimed,
               }))}
+              conditioning={
+                conditioning
+                  ? {
+                      name: conditioning.name,
+                      format: conditioning.format,
+                      timeCapMinutes: conditioning.timeCapMinutes,
+                      rounds: conditioning.rounds,
+                      workSeconds: conditioning.workSeconds,
+                      restSeconds: conditioning.restSeconds,
+                      movements: conditioning.movements,
+                    }
+                  : null
+              }
             />
           );
         })

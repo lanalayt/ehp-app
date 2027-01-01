@@ -2,11 +2,34 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronLeft, ChevronRight, Timer, Trophy, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { getWorkoutPlayerData } from "@/lib/workout-player-data";
-import ExercisePlayer from "@/app/dashboard/exercise-player";
+import { getWorkoutPlayerData, type WeightsExerciseData } from "@/lib/workout-player-data";
+import SupersetPlayer from "@/app/dashboard/superset-player";
 import WarmupChecklist from "@/app/dashboard/warmup-checklist";
 
-type Step = { type: "warmup" } | { type: "weights"; index: number };
+type Step = { type: "warmup" } | { type: "weights"; indices: number[] };
+
+// "1A"/"1B" share a group (superset); "2" is its own group of one. Exercises
+// without a label (older workouts) each get a unique group, so they never
+// accidentally merge.
+function groupNumber(exercise: WeightsExerciseData, fallback: number) {
+  const match = exercise.displayLabel?.match(/^(\d+)/);
+  return match ? parseInt(match[1], 10) : fallback;
+}
+
+function groupWeightsSteps(weightsExercises: WeightsExerciseData[]): number[][] {
+  const groups: number[][] = [];
+  weightsExercises.forEach((exercise, i) => {
+    const g = groupNumber(exercise, i);
+    const lastGroup = groups[groups.length - 1];
+    const lastG = lastGroup ? groupNumber(weightsExercises[lastGroup[0]], lastGroup[0]) : null;
+    if (lastGroup && lastG === g) {
+      lastGroup.push(i);
+    } else {
+      groups.push([i]);
+    }
+  });
+  return groups;
+}
 
 export default async function PlayPage({
   params,
@@ -42,7 +65,10 @@ export default async function PlayPage({
 
   const steps: Step[] = [
     ...(warmupItems.length > 0 ? [{ type: "warmup" as const }] : []),
-    ...weightsExercises.map((_, index) => ({ type: "weights" as const, index })),
+    ...groupWeightsSteps(weightsExercises).map((indices) => ({
+      type: "weights" as const,
+      indices,
+    })),
   ];
 
   const requested = parseInt(stepParam ?? "0", 10) || 0;
@@ -92,10 +118,9 @@ export default async function PlayPage({
         )}
         {step?.type === "warmup" && <WarmupChecklist items={warmupItems} />}
         {step?.type === "weights" && (
-          <ExercisePlayer
-            key={weightsExercises[step.index].id}
-            exercise={weightsExercises[step.index]}
-            unlocked
+          <SupersetPlayer
+            key={step.indices.join("-")}
+            exercises={step.indices.map((i) => weightsExercises[i])}
           />
         )}
         {isLastStep && (

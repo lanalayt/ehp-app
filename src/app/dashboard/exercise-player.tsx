@@ -73,6 +73,14 @@ export default function ExercisePlayer({
 
   const activeTarget = targetForSet(activeSet);
 
+  // Only show the Effort (% of max) column if the coach actually programmed
+  // one somewhere in this exercise — lifts like box jumps never will.
+  const hasEffort = exercise.setTargets
+    ? exercise.setTargets.some((s) => s.percent)
+    : Boolean(exercise.targetPercent);
+  const gridCols = hasEffort ? "grid-cols-[2rem_1fr_1fr_1fr]" : "grid-cols-[2rem_1fr_1fr]";
+  const colSpan = hasEffort ? "col-span-4" : "col-span-3";
+
   const defaultWeight =
     exercise.lastSessionSets[activeSet]?.weight ?? activeTarget.recommendedWeight ?? null;
   const weightValue = weightOverride !== null ? weightOverride : (defaultWeight ?? "");
@@ -81,13 +89,6 @@ export default function ExercisePlayer({
   const defaultReps =
     exercise.lastSessionSets[activeSet]?.reps ?? (Number.isNaN(targetRepsNumber) ? null : targetRepsNumber);
   const repsValue = repsOverride !== null ? repsOverride : (defaultReps ?? "");
-
-  function adjustWeight(delta: number) {
-    setWeightOverride((w) => {
-      const base = typeof w === "number" ? w : w === "" ? 0 : (defaultWeight ?? 0);
-      return Math.max(0, base + delta);
-    });
-  }
 
   async function handleSave(formData: FormData) {
     setSaving(true);
@@ -238,9 +239,9 @@ export default function ExercisePlayer({
               />
             )}
 
-            <div className="grid grid-cols-[2rem_1fr_1fr_1fr] items-center gap-2 px-1 text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+            <div className={`grid ${gridCols} items-center gap-2 px-1 text-[10px] font-semibold uppercase tracking-wide text-stone-500`}>
                 <span />
-                <span className="text-center">Effort</span>
+                {hasEffort && <span className="text-center">Effort</span>}
                 <span className="text-center">{exercise.isTimed ? "Time" : "Reps"}</span>
                 <span className="text-center">Weight</span>
               </div>
@@ -270,14 +271,16 @@ export default function ExercisePlayer({
                     <form
                       key={setNum}
                       action={handleSave}
-                      className="grid grid-cols-[2rem_1fr_1fr_1fr] items-center gap-2 rounded-xl border border-gold bg-gold/10 p-2"
+                      className={`grid ${gridCols} items-center gap-2 rounded-xl border border-gold bg-gold/10 p-2`}
                     >
                       <input type="hidden" name="workoutExerciseId" value={exercise.id} />
                       <input type="hidden" name="setCount" value={exercise.targetSets} />
                       {numberBadge}
-                      <span className="rounded-md bg-black px-1.5 py-1 text-center text-xs font-semibold text-gold">
-                        {activeTarget.percent ? `${activeTarget.percent}%` : "–"}
-                      </span>
+                      {hasEffort && (
+                        <span className="rounded-md bg-black px-1.5 py-1 text-center text-xs font-semibold text-gold">
+                          {activeTarget.percent ? `${activeTarget.percent}%` : "–"}
+                        </span>
+                      )}
                       <input
                         type="number"
                         name={`reps-${setNum}`}
@@ -308,36 +311,15 @@ export default function ExercisePlayer({
                         }
                         className="w-full min-w-0 rounded-md border border-stone-700 bg-black px-2 py-1 text-center text-sm text-cream outline-none placeholder:text-stone-600 focus:border-gold"
                       />
-                      <div className="col-span-4 flex items-center justify-center gap-3">
-                        <button
-                          type="button"
-                          onClick={() => adjustWeight(-5)}
-                          aria-label="Decrease weight by 5"
-                          className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-700 text-lg font-semibold text-cream transition hover:border-gold hover:text-gold"
-                        >
-                          –
-                        </button>
-                        <span className="text-[11px] uppercase tracking-wide text-stone-500">
-                          adjust weight
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => adjustWeight(5)}
-                          aria-label="Increase weight by 5"
-                          className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-700 text-lg font-semibold text-cream transition hover:border-gold hover:text-gold"
-                        >
-                          +
-                        </button>
-                      </div>
                       <button
                         type="submit"
                         disabled={saving}
-                        className="col-span-4 mt-1 rounded-full bg-gold px-4 py-1.5 text-sm font-semibold text-black transition hover:brightness-110 disabled:opacity-50"
+                        className={`${colSpan} mt-1 rounded-full bg-gold px-4 py-1.5 text-sm font-semibold text-black transition hover:brightness-110 disabled:opacity-50`}
                       >
                         {saving ? "..." : "Log it"}
                       </button>
                       {saveFailed && (
-                        <p role="alert" className="col-span-4 text-center text-xs text-red-400">
+                        <p role="alert" className={`${colSpan} text-center text-xs text-red-400`}>
                           Couldn&apos;t save that set. Please try again.
                         </p>
                       )}
@@ -350,16 +332,18 @@ export default function ExercisePlayer({
                 return (
                   <div
                     key={setNum}
-                    className={`grid grid-cols-[2rem_1fr_1fr_1fr] items-center gap-2 rounded-xl border px-2 py-2 ${
+                    className={`grid ${gridCols} items-center gap-2 rounded-xl border px-2 py-2 ${
                       isPast
                         ? "border-stone-800 bg-stone-900/50"
                         : "border-stone-800 bg-transparent opacity-60"
                     }`}
                   >
                     {numberBadge}
-                    <span className="text-center text-xs font-medium text-gold">
-                      {rowTarget.percent ? `${rowTarget.percent}%` : "–"}
-                    </span>
+                    {hasEffort && (
+                      <span className="text-center text-xs font-medium text-gold">
+                        {rowTarget.percent ? `${rowTarget.percent}%` : "–"}
+                      </span>
+                    )}
                     <span className="text-center text-sm text-stone-300">
                       {log
                         ? `${log.reps_completed ?? "–"}${exercise.isTimed && log.reps_completed ? "s" : ""}`

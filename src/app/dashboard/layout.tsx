@@ -1,13 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import CoachTabs from "./coach-tabs";
 import Nav from "./nav";
 import TimeZone from "./time-zone";
-import ViewModeToggle from "./view-mode-toggle";
 
 export default async function DashboardLayout({
   children,
@@ -26,14 +23,12 @@ export default async function DashboardLayout({
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, role, avatar_url")
+    .select("full_name, avatar_url")
     .eq("id", user.id)
     .single();
 
   const cookieStore = await cookies();
   const tz = cookieStore.get("tz")?.value;
-  const isCoach = profile?.role === "coach";
-  const inAthleteMode = isCoach && cookieStore.get("view_mode")?.value === "athlete";
 
   return (
     <div className="min-h-screen bg-stone-950">
@@ -59,18 +54,8 @@ export default async function DashboardLayout({
             )}
           </Link>
         </div>
-        {isCoach && (
-          <div className="flex flex-wrap items-center gap-3">
-            {!inAthleteMode && (
-              <Suspense fallback={null}>
-                <CoachTabs />
-              </Suspense>
-            )}
-            <ViewModeToggle mode={inAthleteMode ? "athlete" : "coach"} />
-          </div>
-        )}
       </header>
-      {(!isCoach || inAthleteMode) && <Nav />}
+      <Nav />
       <TimeZone current={tz} />
       <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">{children}</main>
     </div>

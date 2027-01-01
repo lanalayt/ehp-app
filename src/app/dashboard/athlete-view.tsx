@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Flame, Dumbbell, Timer } from "lucide-react";
+import { Flame, Dumbbell, Timer, Trophy } from "lucide-react";
 import LatinCross from "./latin-cross";
 import { createClient } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
@@ -9,6 +9,7 @@ import CircleTabs from "./circle-tabs";
 import ConditioningView from "./conditioning-view";
 import DayNav from "./day-nav";
 import DevotionalFeed from "./devotional-feed";
+import LeaderboardView from "./leaderboard-view";
 import TrainingBlockCard from "./training-block-card";
 import WorkoutDayCard from "./workout-day-card";
 
@@ -27,7 +28,11 @@ export default async function AthleteView({
   const date = isDate(requestedDate) ? requestedDate : today;
   const isFuture = date > today;
   const view =
-    requestedView === "gospel" || requestedView === "conditioning" ? requestedView : "workouts";
+    requestedView === "gospel" ||
+    requestedView === "conditioning" ||
+    requestedView === "leaderboard"
+      ? requestedView
+      : "workouts";
 
   const trainingCircles = (
     <CircleTabs
@@ -40,6 +45,12 @@ export default async function AthleteView({
           label: "Conditioning",
           icon: Timer,
           href: "/dashboard?view=conditioning",
+        },
+        {
+          key: "leaderboard",
+          label: "Leaderboard",
+          icon: Trophy,
+          href: "/dashboard?view=leaderboard",
         },
       ]}
     />
@@ -60,6 +71,16 @@ export default async function AthleteView({
         {trainingCircles}
         <DayNav date={date} today={today} view="conditioning" />
         <ConditioningView userId={userId} date={date} />
+      </div>
+    );
+  }
+
+  if (view === "leaderboard") {
+    return (
+      <div className="flex flex-col gap-5">
+        {trainingCircles}
+        <DayNav date={date} today={today} view="leaderboard" />
+        <LeaderboardView userId={userId} date={date} />
       </div>
     );
   }

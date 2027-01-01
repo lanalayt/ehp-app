@@ -545,26 +545,32 @@ export async function updateWorkout(formData: FormData) {
 
   const weightsIds = formData.getAll("weightsId") as string[];
   const weightsNames = formData.getAll("weightsExercise") as string[];
-  const weightsSets = formData.getAll("weightsSets") as string[];
-  const weightsReps = formData.getAll("weightsReps") as string[];
-  const weightsWeight = formData.getAll("weightsWeight") as string[];
-  const weightsPercent = formData.getAll("weightsPercent") as string[];
+  const weightsLabel = formData.getAll("weightsLabel") as string[];
   const weightsRest = formData.getAll("weightsRest") as string[];
   const weightsTimed = formData.getAll("weightsTimed") as string[];
+  const weightsSetTargetsRaw = formData.getAll("weightsSetTargets") as string[];
   const exerciseIdByName = await resolveExerciseIds(supabase, weightsNames);
   const weightsRows = weightsNames
-    .map((name, i) => ({
-      id: weightsIds[i] || null,
-      name,
-      exercise_id: exerciseIdByName.get(name.trim()) ?? null,
-      target_sets: parseInt(weightsSets[i], 10) || 1,
-      target_reps: weightsReps[i] || "",
-      target_weight: weightsWeight[i] || "",
-      target_percent: weightsPercent[i] ? parseFloat(weightsPercent[i]) : null,
-      rest_seconds: weightsRest[i] ? parseInt(weightsRest[i], 10) : null,
-      is_timed: weightsTimed[i] === "true",
-      order_index: i,
-    }))
+    .map((name, i) => {
+      const setTargets: { reps: string; weight: string; percent: string }[] = JSON.parse(
+        weightsSetTargetsRaw[i] || "[]"
+      );
+      const first = setTargets[0];
+      return {
+        id: weightsIds[i] || null,
+        name,
+        exercise_id: exerciseIdByName.get(name.trim()) ?? null,
+        target_sets: setTargets.length || 1,
+        target_reps: first?.reps || "",
+        target_weight: first?.weight || "",
+        target_percent: first?.percent ? parseFloat(first.percent) : null,
+        rest_seconds: weightsRest[i] ? parseInt(weightsRest[i], 10) : null,
+        is_timed: weightsTimed[i] === "true",
+        display_label: weightsLabel[i] || null,
+        set_targets: setTargets.length > 0 ? setTargets : null,
+        order_index: i,
+      };
+    })
     .filter((r) => r.name.trim() !== "");
 
   const { data: existingExercises } = await supabase
@@ -614,6 +620,8 @@ export async function updateWorkout(formData: FormData) {
           target_percent: row.target_percent,
           rest_seconds: row.rest_seconds,
           is_timed: row.is_timed,
+          display_label: row.display_label,
+          set_targets: row.set_targets,
           order_index: row.order_index,
         })
         .eq("id", row.id);
@@ -629,6 +637,8 @@ export async function updateWorkout(formData: FormData) {
         target_percent: row.target_percent,
         rest_seconds: row.rest_seconds,
         is_timed: row.is_timed,
+        display_label: row.display_label,
+        set_targets: row.set_targets,
         order_index: row.order_index,
       });
     }
@@ -636,8 +646,10 @@ export async function updateWorkout(formData: FormData) {
 
   const conditioningBlockId = String(formData.get("conditioningBlockId") || "");
   const conditioningFormat = String(formData.get("conditioningFormat") || "").trim();
+  const conditioningName = String(formData.get("conditioningName") || "").trim();
   const timeCap = formData.get("conditioningTimeCap");
   const rounds = formData.get("conditioningRounds");
+  const work = formData.get("conditioningWork");
   const rest = formData.get("conditioningRest");
   const condNotes = String(formData.get("conditioningNotes") || "").trim();
 
@@ -648,9 +660,11 @@ export async function updateWorkout(formData: FormData) {
   } else {
     let blockId = conditioningBlockId;
     const blockFields = {
+      name: conditioningName || null,
       format: conditioningFormat,
       time_cap_minutes: timeCap ? parseInt(String(timeCap), 10) : null,
       rounds: rounds ? parseInt(String(rounds), 10) : null,
+      work_seconds: work ? parseInt(String(work), 10) : null,
       rest_seconds: rest ? parseInt(String(rest), 10) : null,
       notes: condNotes || null,
     };

@@ -24,10 +24,39 @@ const FIELD_META: Record<FieldKey, { label: string; name: string }> = {
   interval: { label: "Interval (sec)", name: "conditioningRest" },
 };
 
-export default function ConditioningFields() {
-  const [formatId, setFormatId] = useState(FORMATS[0].id);
-  const [customFormat, setCustomFormat] = useState("");
-  const [movementRows, setMovementRows] = useState([0]);
+export type ConditioningMovementDefault = { id: string; name: string; repsOrDistance: string };
+
+let movementKeySeq = 0;
+function nextMovementKey() {
+  movementKeySeq += 1;
+  return movementKeySeq;
+}
+
+export default function ConditioningFields({
+  defaultName = "",
+  defaultFormatLabel = "",
+  defaultValues = {},
+  defaultMovements,
+  defaultNotes = "",
+}: {
+  defaultName?: string;
+  defaultFormatLabel?: string;
+  defaultValues?: Partial<Record<FieldKey, string>>;
+  defaultMovements?: ConditioningMovementDefault[];
+  defaultNotes?: string;
+}) {
+  const matchedFormat = FORMATS.find(
+    (f) => f.label.toLowerCase() === defaultFormatLabel.toLowerCase()
+  );
+  const [formatId, setFormatId] = useState(
+    matchedFormat ? matchedFormat.id : defaultFormatLabel ? "custom" : FORMATS[0].id
+  );
+  const [customFormat, setCustomFormat] = useState(matchedFormat ? "" : defaultFormatLabel);
+  const [movementRows, setMovementRows] = useState(
+    defaultMovements && defaultMovements.length > 0
+      ? defaultMovements.map((m) => ({ key: nextMovementKey(), ...m }))
+      : [{ key: nextMovementKey(), id: "", name: "", repsOrDistance: "" }]
+  );
 
   const format = FORMATS.find((f) => f.id === formatId) ?? FORMATS[0];
   const formatValue = formatId === "custom" ? customFormat : format.label;
@@ -39,6 +68,7 @@ export default function ConditioningFields() {
         <input
           type="text"
           name="conditioningName"
+          defaultValue={defaultName}
           placeholder="e.g. Helen, Friday Burner"
           className={inputClass}
         />
@@ -85,6 +115,7 @@ export default function ConditioningFields() {
               <input
                 type="number"
                 name={meta.name}
+                defaultValue={defaultValues[key] ?? ""}
                 className={`${inputClass} w-full py-2.5`}
               />
             </label>
@@ -92,13 +123,15 @@ export default function ConditioningFields() {
         })}
       </div>
 
-      {movementRows.map((rowId) => (
-        <div key={rowId} className="flex min-w-0 gap-2">
+      {movementRows.map((row) => (
+        <div key={row.key} className="flex min-w-0 gap-2">
+          <input type="hidden" name="movementId" value={row.id} />
           <input
             type="text"
             name="conditioningMovement"
             placeholder="Movement (e.g. Burpees)"
             autoComplete="off"
+            defaultValue={row.name}
             className={`min-w-0 flex-1 ${inputClass}`}
           />
           <input
@@ -106,12 +139,13 @@ export default function ConditioningFields() {
             name="conditioningMovementReps"
             placeholder="Reps / distance"
             autoComplete="off"
+            defaultValue={row.repsOrDistance}
             className={`w-24 min-w-0 sm:w-32 ${inputClass}`}
           />
           {movementRows.length > 1 && (
             <button
               type="button"
-              onClick={() => setMovementRows((r) => r.filter((id) => id !== rowId))}
+              onClick={() => setMovementRows((r) => r.filter((x) => x.key !== row.key))}
               aria-label="Remove movement"
               className="shrink-0 rounded-md border border-stone-700 p-2 text-stone-500 transition hover:border-red-400 hover:text-red-400"
             >
@@ -122,10 +156,12 @@ export default function ConditioningFields() {
       ))}
       <button
         type="button"
-        onClick={() => setMovementRows((r) => [...r, Date.now()])}
-        className="flex w-fit items-center gap-1 text-sm font-medium text-gold"
+        onClick={() =>
+          setMovementRows((r) => [...r, { key: nextMovementKey(), id: "", name: "", repsOrDistance: "" }])
+        }
+        className="flex w-fit items-center gap-1 text-xs font-medium text-gold"
       >
-        <Plus className="h-4 w-4" />
+        <Plus className="h-3.5 w-3.5" />
         Add movement
       </button>
 
@@ -133,6 +169,7 @@ export default function ConditioningFields() {
         name="conditioningNotes"
         placeholder="Notes (scaling, cap details, etc.)"
         rows={2}
+        defaultValue={defaultNotes}
         className={inputClass}
       />
     </>

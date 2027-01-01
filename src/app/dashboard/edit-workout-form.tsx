@@ -4,28 +4,21 @@ import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import { updateWorkout } from "./actions";
 import { inputClass } from "./assign-to-select";
-import ExerciseAutocomplete from "./exercise-autocomplete";
+import ConditioningFields, { type ConditioningMovementDefault } from "./conditioning-fields";
+import WeightsRow, { newWeightsRow, type WeightsRowState } from "./weights-row";
 
 export type EditWarmupRow = { id: string; name: string };
-export type EditWeightsRow = {
-  id: string;
-  name: string;
-  sets: number;
-  reps: string;
-  weight: string;
-  percent: number | null;
-  rest: number | null;
-  isTimed: boolean;
-};
-export type EditMovementRow = { id: string; name: string; repsOrDistance: string };
+export type EditWeightsGroup = { groupId: number; rows: WeightsRowState[] };
 export type EditConditioning = {
   blockId: string;
+  name: string;
   format: string;
   timeCap: number | null;
   rounds: number | null;
+  work: number | null;
   rest: number | null;
   notes: string;
-  movements: EditMovementRow[];
+  movements: ConditioningMovementDefault[];
 };
 
 let rowKey = 0;
@@ -41,7 +34,7 @@ export default function EditWorkoutForm({
   notes,
   returnTab,
   warmup,
-  weights,
+  weightsGroups: initialWeightsGroups,
   conditioning,
   exercises,
 }: {
@@ -51,39 +44,64 @@ export default function EditWorkoutForm({
   notes: string;
   returnTab: string;
   warmup: EditWarmupRow[];
-  weights: EditWeightsRow[];
+  weightsGroups: EditWeightsGroup[];
   conditioning: EditConditioning | null;
   exercises: string[];
 }) {
   const [warmupRows, setWarmupRows] = useState(
-    warmup.length > 0 ? warmup.map((w) => ({ key: nextKey(), ...w })) : [{ key: nextKey(), id: "", name: "" }]
+    warmup.length > 0
+      ? warmup.map((w) => ({ key: nextKey(), ...w }))
+      : [{ key: nextKey(), id: "", name: "" }]
   );
-  const [weightsRows, setWeightsRows] = useState(
-    weights.length > 0
-      ? weights.map((w) => ({ key: nextKey(), ...w }))
-      : [
-          {
-            key: nextKey(),
-            id: "",
-            name: "",
-            sets: 3,
-            reps: "",
-            weight: "",
-            percent: null,
-            rest: null,
-            isTimed: false,
-          },
-        ]
+  const [weightsGroups, setWeightsGroups] = useState<EditWeightsGroup[]>(
+    initialWeightsGroups.length > 0
+      ? initialWeightsGroups
+      : [{ groupId: nextKey(), rows: [newWeightsRow(nextKey())] }]
   );
-  const [timedByKey, setTimedByKey] = useState<Record<number, boolean>>(
-    Object.fromEntries(weightsRows.map((r) => [r.key, r.isTimed]))
-  );
-  const [movementRows, setMovementRows] = useState(
-    (conditioning?.movements.length ?? 0) > 0
-      ? conditioning!.movements.map((m) => ({ key: nextKey(), ...m }))
-      : [{ key: nextKey(), id: "", name: "", repsOrDistance: "" }]
-  );
+  const [includeConditioning, setIncludeConditioning] = useState(Boolean(conditioning));
   const [submitting, setSubmitting] = useState(false);
+
+  const totalWeightsRows = weightsGroups.reduce((sum, g) => sum + g.rows.length, 0);
+
+  function labelFor(groupIndex: number, rowIndex: number, groupSize: number) {
+    const n = groupIndex + 1;
+    return groupSize > 1 ? `${n}${String.fromCharCode(65 + rowIndex)}` : `${n}`;
+  }
+
+  function addExerciseGroup() {
+    setWeightsGroups((groups) => [
+      ...groups,
+      { groupId: nextKey(), rows: [newWeightsRow(nextKey())] },
+    ]);
+  }
+
+  function addSuperset(groupId: number) {
+    setWeightsGroups((groups) =>
+      groups.map((g) =>
+        g.groupId === groupId ? { ...g, rows: [...g.rows, newWeightsRow(nextKey())] } : g
+      )
+    );
+  }
+
+  function updateWeightsRow(groupId: number, rowId: number, next: WeightsRowState) {
+    setWeightsGroups((groups) =>
+      groups.map((g) =>
+        g.groupId === groupId
+          ? { ...g, rows: g.rows.map((r) => (r.rowId === rowId ? next : r)) }
+          : g
+      )
+    );
+  }
+
+  function removeWeightsRow(groupId: number, rowId: number) {
+    setWeightsGroups((groups) =>
+      groups
+        .map((g) =>
+          g.groupId === groupId ? { ...g, rows: g.rows.filter((r) => r.rowId !== rowId) } : g
+        )
+        .filter((g) => g.rows.length > 0)
+    );
+  }
 
   return (
     <form
@@ -129,7 +147,7 @@ export default function EditWorkoutForm({
               placeholder="e.g. 500m row"
               autoComplete="off"
               defaultValue={row.name}
-              className={`flex-1 ${inputClass}`}
+              className={`min-w-0 flex-1 ${inputClass}`}
             />
             {warmupRows.length > 1 && (
               <button
@@ -153,104 +171,34 @@ export default function EditWorkoutForm({
         </button>
       </div>
 
-      <div className="flex flex-col gap-2 border-t border-stone-800 pt-3">
+      <div className="flex flex-col gap-3 border-t border-stone-800 pt-3">
         <p className="text-sm font-medium text-stone-300">Weights</p>
-        {weightsRows.map((row) => (
-          <div key={row.key} className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <input type="hidden" name="weightsId" value={row.id} />
-            <div className="w-full sm:flex-1">
-              <ExerciseAutocomplete
-                name="weightsExercise"
-                placeholder="Exercise (e.g. Back Squat)"
+        {weightsGroups.map((group, groupIndex) => (
+          <div key={group.groupId} className="flex flex-col gap-2">
+            {group.rows.map((row, rowIndex) => (
+              <WeightsRow
+                key={row.rowId}
+                label={labelFor(groupIndex, rowIndex, group.rows.length)}
+                row={row}
                 exercises={exercises}
-                defaultValue={row.name}
-                className="w-full"
+                canRemove={totalWeightsRows > 1}
+                onChange={(next) => updateWeightsRow(group.groupId, row.rowId, next)}
+                onRemove={() => removeWeightsRow(group.groupId, row.rowId)}
               />
-            </div>
-            <div className="flex gap-2">
-              <input
-                type="number"
-                name="weightsSets"
-                placeholder="Sets"
-                defaultValue={row.sets}
-                className={`w-full sm:w-16 ${inputClass}`}
-              />
-              <input
-                type="text"
-                name="weightsReps"
-                placeholder={timedByKey[row.key] ? "Time (sec)" : "Reps"}
-                defaultValue={row.reps}
-                className={`w-full sm:w-20 ${inputClass}`}
-              />
-              <input
-                type="text"
-                name="weightsWeight"
-                placeholder="Weight"
-                defaultValue={row.weight}
-                className={`w-full sm:w-24 ${inputClass}`}
-              />
-              <input
-                type="number"
-                step="1"
-                name="weightsPercent"
-                placeholder="% of max"
-                defaultValue={row.percent ?? ""}
-                title="Optional — recommends a weight from the athlete's estimated max for this lift"
-                className={`w-full sm:w-24 ${inputClass}`}
-              />
-              <input
-                type="number"
-                step="1"
-                name="weightsRest"
-                placeholder="Rest (sec)"
-                defaultValue={row.rest ?? ""}
-                title="Optional — runs a countdown timer between sets in the workout player"
-                className={`w-full sm:w-24 ${inputClass}`}
-              />
-              <label
-                title="Check if this is a timed set (e.g. plank hold, farmer carry) — the athlete logs time instead of reps"
-                className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-stone-700 px-2 text-xs font-medium text-stone-300"
-              >
-                <input type="hidden" name="weightsTimed" value={timedByKey[row.key] ? "true" : "false"} />
-                <input
-                  type="checkbox"
-                  checked={Boolean(timedByKey[row.key])}
-                  onChange={(e) => setTimedByKey((t) => ({ ...t, [row.key]: e.target.checked }))}
-                  className="accent-gold"
-                />
-                Timed
-              </label>
-              {weightsRows.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => setWeightsRows((r) => r.filter((x) => x.key !== row.key))}
-                  aria-label="Remove exercise"
-                  className="shrink-0 rounded-md border border-stone-700 p-2 text-stone-500 transition hover:border-red-400 hover:text-red-400"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </div>
+            ))}
+            <button
+              type="button"
+              onClick={() => addSuperset(group.groupId)}
+              className="ml-10 flex w-fit items-center gap-1 text-xs font-medium text-stone-400 transition hover:text-gold"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add superset
+            </button>
           </div>
         ))}
         <button
           type="button"
-          onClick={() =>
-            setWeightsRows((r) => [
-              ...r,
-              {
-                key: nextKey(),
-                id: "",
-                name: "",
-                sets: 3,
-                reps: "",
-                weight: "",
-                percent: null,
-                rest: null,
-                isTimed: false,
-              },
-            ])
-          }
+          onClick={addExerciseGroup}
           className="flex w-fit items-center gap-1 text-sm font-medium text-gold"
         >
           <Plus className="h-4 w-4" />
@@ -258,89 +206,43 @@ export default function EditWorkoutForm({
         </button>
       </div>
 
-      <div className="flex flex-col gap-2 border-t border-stone-800 pt-3">
-        <p className="text-sm font-medium text-stone-300">Conditioning</p>
-        <input
-          type="text"
-          name="conditioningFormat"
-          placeholder="Format (e.g. AMRAP, For Time, EMOM) — clear this to remove conditioning"
-          defaultValue={conditioning?.format ?? ""}
-          className={inputClass}
-        />
-        <div className="flex gap-2">
-          <input
-            type="number"
-            name="conditioningTimeCap"
-            placeholder="Time cap (min)"
-            defaultValue={conditioning?.timeCap ?? ""}
-            className={`flex-1 ${inputClass}`}
-          />
-          <input
-            type="number"
-            name="conditioningRounds"
-            placeholder="Rounds"
-            defaultValue={conditioning?.rounds ?? ""}
-            className={`flex-1 ${inputClass}`}
-          />
-          <input
-            type="number"
-            name="conditioningRest"
-            placeholder="Rest (sec)"
-            defaultValue={conditioning?.rest ?? ""}
-            className={`flex-1 ${inputClass}`}
-          />
-        </div>
-
-        {movementRows.map((row) => (
-          <div key={row.key} className="flex gap-2">
-            <input type="hidden" name="movementId" value={row.id} />
-            <input
-              type="text"
-              name="conditioningMovement"
-              placeholder="Movement (e.g. Burpees)"
-              autoComplete="off"
-              defaultValue={row.name}
-              className={`flex-1 ${inputClass}`}
-            />
-            <input
-              type="text"
-              name="conditioningMovementReps"
-              placeholder="Reps / distance"
-              autoComplete="off"
-              defaultValue={row.repsOrDistance}
-              className={`w-32 ${inputClass}`}
-            />
-            {movementRows.length > 1 && (
-              <button
-                type="button"
-                onClick={() => setMovementRows((r) => r.filter((x) => x.key !== row.key))}
-                aria-label="Remove movement"
-                className="shrink-0 rounded-md border border-stone-700 p-2 text-stone-500 transition hover:border-red-400 hover:text-red-400"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-        ))}
+      {!includeConditioning ? (
         <button
           type="button"
-          onClick={() =>
-            setMovementRows((r) => [...r, { key: nextKey(), id: "", name: "", repsOrDistance: "" }])
-          }
-          className="flex w-fit items-center gap-1 text-sm font-medium text-gold"
+          onClick={() => setIncludeConditioning(true)}
+          className="flex w-fit items-center gap-1 border-t border-stone-800 pt-3 text-sm font-medium text-gold"
         >
           <Plus className="h-4 w-4" />
-          Add movement
+          Include conditioning
         </button>
-
-        <textarea
-          name="conditioningNotes"
-          placeholder="Notes (scaling, cap details, etc.)"
-          rows={2}
-          defaultValue={conditioning?.notes ?? ""}
-          className={inputClass}
-        />
-      </div>
+      ) : (
+        <div className="flex flex-col gap-2 border-t border-stone-800 pt-3">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-medium text-stone-300">Conditioning</p>
+            <button
+              type="button"
+              onClick={() => setIncludeConditioning(false)}
+              aria-label="Remove conditioning"
+              className="flex items-center gap-1 text-xs font-medium text-stone-500 transition hover:text-red-400"
+            >
+              <X className="h-3.5 w-3.5" />
+              Remove
+            </button>
+          </div>
+          <ConditioningFields
+            defaultName={conditioning?.name ?? ""}
+            defaultFormatLabel={conditioning?.format ?? ""}
+            defaultValues={{
+              timeCap: conditioning?.timeCap != null ? String(conditioning.timeCap) : "",
+              rounds: conditioning?.rounds != null ? String(conditioning.rounds) : "",
+              work: conditioning?.work != null ? String(conditioning.work) : "",
+              interval: conditioning?.rest != null ? String(conditioning.rest) : "",
+            }}
+            defaultMovements={conditioning?.movements}
+            defaultNotes={conditioning?.notes ?? ""}
+          />
+        </div>
+      )}
 
       <button
         type="submit"

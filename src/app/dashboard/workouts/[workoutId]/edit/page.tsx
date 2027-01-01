@@ -3,11 +3,22 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getAllExercises } from "@/lib/exercise-list";
 import DeleteWorkoutButton from "@/app/dashboard/delete-workout-button";
+import type { SetTarget, WeightsRowState } from "@/app/dashboard/weights-row";
 import EditWorkoutForm, {
   type EditWarmupRow,
-  type EditWeightsRow,
-  type EditMovementRow,
+  type EditConditioning,
 } from "@/app/dashboard/edit-workout-form";
+
+let rowKey = 0;
+function nextKey() {
+  rowKey += 1;
+  return rowKey;
+}
+
+function groupNumber(displayLabel: string | null, fallbackIndex: number) {
+  const match = displayLabel?.match(/^(\d+)/);
+  return match ? parseInt(match[1], 10) : fallbackIndex + 1;
+}
 
 export default async function EditWorkoutPage({
   params,
@@ -49,7 +60,7 @@ export default async function EditWorkoutPage({
   const { data: exerciseRows } = await supabase
     .from("workout_exercises")
     .select(
-      "id, section, name, target_sets, target_reps, target_weight, target_percent, rest_seconds, is_timed, order_index"
+      "id, section, name, target_sets, target_reps, target_weight, target_percent, rest_seconds, is_timed, display_label, set_targets, order_index"
     )
     .eq("workout_id", workoutId)
     .order("order_index");
@@ -58,26 +69,44 @@ export default async function EditWorkoutPage({
     .filter((e) => e.section === "warmup")
     .map((e) => ({ id: e.id, name: e.name }));
 
-  const weights: EditWeightsRow[] = (exerciseRows ?? [])
+  const weightsGroups: { groupId: number; number: number; rows: WeightsRowState[] }[] = [];
+  (exerciseRows ?? [])
     .filter((e) => e.section === "weights")
-    .map((e) => ({
-      id: e.id,
-      name: e.name,
-      sets: e.target_sets,
-      reps: e.target_reps,
-      weight: e.target_weight ?? "",
-      percent: e.target_percent,
-      rest: e.rest_seconds,
-      isTimed: e.is_timed,
-    }));
+    .forEach((e, i) => {
+      const sets: SetTarget[] =
+        (e.set_targets as SetTarget[] | null) ??
+        Array.from({ length: e.target_sets || 1 }, () => ({
+          reps: e.target_reps || "",
+          weight: e.target_weight ?? "",
+          percent: e.target_percent != null ? String(e.target_percent) : "",
+        }));
+
+      const row: WeightsRowState = {
+        rowId: nextKey(),
+        dbId: e.id,
+        exerciseName: e.name,
+        sets,
+        restSeconds: e.rest_seconds != null ? String(e.rest_seconds) : "",
+        timed: e.is_timed,
+        locked: false,
+      };
+
+      const gNum = groupNumber(e.display_label, i);
+      const lastGroup = weightsGroups[weightsGroups.length - 1];
+      if (lastGroup && lastGroup.number === gNum) {
+        lastGroup.rows.push(row);
+      } else {
+        weightsGroups.push({ groupId: nextKey(), number: gNum, rows: [row] });
+      }
+    });
 
   const { data: block } = await supabase
     .from("conditioning_blocks")
-    .select("id, format, time_cap_minutes, rounds, rest_seconds, notes")
+    .select("id, name, format, time_cap_minutes, rounds, work_seconds, rest_seconds, notes")
     .eq("workout_id", workoutId)
     .maybeSingle();
 
-  let conditioning = null;
+  let conditioning: EditConditioning | null = null;
   if (block) {
     const { data: movementRows } = await supabase
       .from("conditioning_movements")
@@ -85,20 +114,20 @@ export default async function EditWorkoutPage({
       .eq("conditioning_block_id", block.id)
       .order("order_index");
 
-    const movements: EditMovementRow[] = (movementRows ?? []).map((m) => ({
-      id: m.id,
-      name: m.name,
-      repsOrDistance: m.reps_or_distance ?? "",
-    }));
-
     conditioning = {
       blockId: block.id,
+      name: block.name ?? "",
       format: block.format,
       timeCap: block.time_cap_minutes,
       rounds: block.rounds,
+      work: block.work_seconds,
       rest: block.rest_seconds,
       notes: block.notes ?? "",
-      movements,
+      movements: (movementRows ?? []).map((m) => ({
+        id: m.id,
+        name: m.name,
+        repsOrDistance: m.reps_or_distance ?? "",
+      })),
     };
   }
 
@@ -120,7 +149,7 @@ export default async function EditWorkoutPage({
         notes={workout.notes ?? ""}
         returnTab={returnTab}
         warmup={warmup}
-        weights={weights}
+        weightsGroups={weightsGroups.map(({ groupId, rows }) => ({ groupId, rows }))}
         conditioning={conditioning}
         exercises={exerciseNames}
       />

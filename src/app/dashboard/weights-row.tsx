@@ -7,6 +7,7 @@ import ExerciseAutocomplete from "./exercise-autocomplete";
 export type SetTarget = { reps: string; weight: string; percent: string };
 export type WeightsRowState = {
   rowId: number;
+  dbId: string;
   exerciseName: string;
   sets: SetTarget[];
   restSeconds: string;
@@ -21,6 +22,7 @@ export function newSetTarget(): SetTarget {
 export function newWeightsRow(rowId: number): WeightsRowState {
   return {
     rowId,
+    dbId: "",
     exerciseName: "",
     sets: [newSetTarget()],
     restSeconds: "",
@@ -77,6 +79,7 @@ export default function WeightsRow({
   // complete data — leaving a row unlocked must never drop its values.
   const commonHiddenFields = (
     <>
+      <input type="hidden" name="weightsId" value={row.dbId} />
       <input type="hidden" name="weightsLabel" value={label} />
       <input type="hidden" name="weightsRest" value={row.restSeconds} />
       <input type="hidden" name="weightsTimed" value={row.timed ? "true" : "false"} />

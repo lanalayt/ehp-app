@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, CirclePlay, Dumbbell, History, Repeat, Video as VideoIcon } from "lucide-react";
 import { formatDate } from "@/lib/dates";
+import { roundToNearest } from "@/lib/one-rep-max";
 import { logSets } from "./actions";
 import RestTimer from "./rest-timer";
 import HowToVideo from "./how-to-video";
@@ -50,10 +51,33 @@ export default function ExercisePlayer({
     return loggedSets.find((l) => l.set_number === n);
   }
 
-  const defaultWeight = exercise.lastSessionSets[activeSet]?.weight ?? exercise.recommendedWeight ?? null;
+  // Per-set target (reps/weight/% of max) when the coach programmed each set
+  // individually; falls back to the exercise's single legacy target for
+  // older workouts that don't have setTargets.
+  function targetForSet(setNum: number) {
+    const set = exercise.setTargets?.[setNum - 1];
+    const percent = set?.percent ? parseFloat(set.percent) : set ? null : exercise.targetPercent;
+    const recommendedWeight =
+      percent && exercise.bestMax > 0
+        ? roundToNearest((exercise.bestMax * percent) / 100, 5)
+        : set
+          ? null
+          : exercise.recommendedWeight;
+    return {
+      reps: set?.reps || (set ? "" : exercise.targetReps),
+      weight: set?.weight || (set ? "" : exercise.targetWeight),
+      percent,
+      recommendedWeight,
+    };
+  }
+
+  const activeTarget = targetForSet(activeSet);
+
+  const defaultWeight =
+    exercise.lastSessionSets[activeSet]?.weight ?? activeTarget.recommendedWeight ?? null;
   const weightValue = weightOverride !== null ? weightOverride : (defaultWeight ?? "");
 
-  const targetRepsNumber = parseInt(exercise.targetReps, 10);
+  const targetRepsNumber = parseInt(activeTarget.reps, 10);
   const defaultReps =
     exercise.lastSessionSets[activeSet]?.reps ?? (Number.isNaN(targetRepsNumber) ? null : targetRepsNumber);
   const repsValue = repsOverride !== null ? repsOverride : (defaultReps ?? "");
@@ -116,11 +140,23 @@ export default function ExercisePlayer({
           {exercise.wasSubstituted && (
             <p className="text-xs text-stone-500">Swapped from {exercise.originalName}</p>
           )}
-          <p className="mt-1 text-sm text-stone-400">
-            {exercise.targetSets} sets × {exercise.targetReps}
-            {exercise.targetWeight ? ` @ ${exercise.targetWeight}` : ""}
-            {exercise.targetPercent ? ` @ ${exercise.targetPercent}%` : ""}
-          </p>
+          {exercise.setTargets ? (
+            <p className="mt-1 text-sm text-stone-400">
+              {exercise.setTargets.length} sets —{" "}
+              {exercise.setTargets
+                .map(
+                  (s) =>
+                    `${s.reps || "–"}${s.weight ? ` @ ${s.weight}` : ""}${s.percent ? ` @ ${s.percent}%` : ""}`
+                )
+                .join(", ")}
+            </p>
+          ) : (
+            <p className="mt-1 text-sm text-stone-400">
+              {exercise.targetSets} sets × {exercise.targetReps}
+              {exercise.targetWeight ? ` @ ${exercise.targetWeight}` : ""}
+              {exercise.targetPercent ? ` @ ${exercise.targetPercent}%` : ""}
+            </p>
+          )}
           {(exercise.maxWeight > 0 || exercise.bestMax > 0) && (
             <p className="mt-1 text-sm text-stone-300">
               {exercise.maxWeight > 0 && (
@@ -240,7 +276,7 @@ export default function ExercisePlayer({
                       <input type="hidden" name="setCount" value={exercise.targetSets} />
                       {numberBadge}
                       <span className="rounded-md bg-black px-1.5 py-1 text-center text-xs font-semibold text-gold">
-                        {exercise.targetPercent ? `${exercise.targetPercent}%` : "–"}
+                        {activeTarget.percent ? `${activeTarget.percent}%` : "–"}
                       </span>
                       <input
                         type="number"
@@ -266,9 +302,9 @@ export default function ExercisePlayer({
                         placeholder={
                           lastSet
                             ? String(lastSet.weight)
-                            : exercise.recommendedWeight
-                              ? String(exercise.recommendedWeight)
-                              : "weight"
+                            : activeTarget.recommendedWeight
+                              ? String(activeTarget.recommendedWeight)
+                              : activeTarget.weight || "weight"
                         }
                         className="w-full min-w-0 rounded-md border border-stone-700 bg-black px-2 py-1 text-center text-sm text-cream outline-none placeholder:text-stone-600 focus:border-gold"
                       />
@@ -309,6 +345,8 @@ export default function ExercisePlayer({
                   );
                 }
 
+                const rowTarget = targetForSet(setNum);
+
                 return (
                   <div
                     key={setNum}
@@ -320,19 +358,19 @@ export default function ExercisePlayer({
                   >
                     {numberBadge}
                     <span className="text-center text-xs font-medium text-gold">
-                      {exercise.targetPercent ? `${exercise.targetPercent}%` : "–"}
+                      {rowTarget.percent ? `${rowTarget.percent}%` : "–"}
                     </span>
                     <span className="text-center text-sm text-stone-300">
                       {log
                         ? `${log.reps_completed ?? "–"}${exercise.isTimed && log.reps_completed ? "s" : ""}`
-                        : (lastSet?.reps ?? exercise.targetReps)}
+                        : (lastSet?.reps ?? rowTarget.reps)}
                     </span>
                     <span className="text-center text-sm text-stone-300">
                       {log
                         ? (log.weight_used ?? "–")
                         : (lastSet?.weight ??
-                          exercise.recommendedWeight ??
-                          exercise.targetWeight ??
+                          rowTarget.recommendedWeight ??
+                          rowTarget.weight ??
                           "–")}
                     </span>
                   </div>

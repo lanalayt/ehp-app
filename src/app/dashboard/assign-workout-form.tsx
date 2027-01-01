@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import { assignWorkout } from "./actions";
 import AssignToSelect, { inputClass, type Athlete } from "./assign-to-select";
-import ExerciseAutocomplete from "./exercise-autocomplete";
+import WeightsRow, { newWeightsRow, type WeightsRowState } from "./weights-row";
 
 export default function AssignWorkoutForm({
   athletes,
@@ -16,16 +16,15 @@ export default function AssignWorkoutForm({
   defaultAssignTo?: string;
 }) {
   const [warmupRows, setWarmupRows] = useState([0]);
-  const [weightsGroups, setWeightsGroups] = useState<{ groupId: number; rowIds: number[] }[]>([
-    { groupId: 0, rowIds: [0] },
-  ]);
+  const [weightsGroups, setWeightsGroups] = useState<
+    { groupId: number; rows: WeightsRowState[] }[]
+  >([{ groupId: 0, rows: [newWeightsRow(0)] }]);
   const [movementRows, setMovementRows] = useState([0]);
-  const [timedRows, setTimedRows] = useState<Record<number, boolean>>({});
   const [includeConditioning, setIncludeConditioning] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
 
-  const totalWeightsRows = weightsGroups.reduce((sum, g) => sum + g.rowIds.length, 0);
+  const totalWeightsRows = weightsGroups.reduce((sum, g) => sum + g.rows.length, 0);
 
   function labelFor(groupIndex: number, rowIndex: number, groupSize: number) {
     const n = groupIndex + 1;
@@ -34,12 +33,24 @@ export default function AssignWorkoutForm({
 
   function addExerciseGroup() {
     const groupId = Date.now();
-    setWeightsGroups((groups) => [...groups, { groupId, rowIds: [groupId + 1] }]);
+    setWeightsGroups((groups) => [...groups, { groupId, rows: [newWeightsRow(groupId + 1)] }]);
   }
 
   function addSuperset(groupId: number) {
     setWeightsGroups((groups) =>
-      groups.map((g) => (g.groupId === groupId ? { ...g, rowIds: [...g.rowIds, Date.now()] } : g))
+      groups.map((g) =>
+        g.groupId === groupId ? { ...g, rows: [...g.rows, newWeightsRow(Date.now())] } : g
+      )
+    );
+  }
+
+  function updateWeightsRow(groupId: number, rowId: number, next: WeightsRowState) {
+    setWeightsGroups((groups) =>
+      groups.map((g) =>
+        g.groupId === groupId
+          ? { ...g, rows: g.rows.map((r) => (r.rowId === rowId ? next : r)) }
+          : g
+      )
     );
   }
 
@@ -47,9 +58,9 @@ export default function AssignWorkoutForm({
     setWeightsGroups((groups) =>
       groups
         .map((g) =>
-          g.groupId === groupId ? { ...g, rowIds: g.rowIds.filter((id) => id !== rowId) } : g
+          g.groupId === groupId ? { ...g, rows: g.rows.filter((r) => r.rowId !== rowId) } : g
         )
-        .filter((g) => g.rowIds.length > 0)
+        .filter((g) => g.rows.length > 0)
     );
   }
 
@@ -61,9 +72,8 @@ export default function AssignWorkoutForm({
         setSubmitting(false);
         setDone(true);
         setWarmupRows([0]);
-        setWeightsGroups([{ groupId: 0, rowIds: [0] }]);
+        setWeightsGroups([{ groupId: 0, rows: [newWeightsRow(0)] }]);
         setMovementRows([0]);
-        setTimedRows({});
         setIncludeConditioning(false);
       }}
       className="flex flex-col gap-3 rounded-2xl border border-stone-800 bg-stone-900 p-5"
@@ -132,109 +142,16 @@ export default function AssignWorkoutForm({
         <p className="text-sm font-medium text-stone-300">Weights</p>
         {weightsGroups.map((group, groupIndex) => (
           <div key={group.groupId} className="flex flex-col gap-2">
-            {group.rowIds.map((rowId, rowIndex) => (
-              <div key={rowId} className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center self-start rounded-full bg-gold/15 text-xs font-semibold text-gold">
-                  {labelFor(groupIndex, rowIndex, group.rowIds.length)}
-                </span>
-                <input
-                  type="hidden"
-                  name="weightsLabel"
-                  value={labelFor(groupIndex, rowIndex, group.rowIds.length)}
-                />
-                <div className="w-full sm:flex-1">
-                  <ExerciseAutocomplete
-                    name="weightsExercise"
-                    placeholder="Exercise (e.g. Back Squat)"
-                    exercises={exercises}
-                    className="w-full"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-end">
-                  <label className="flex flex-col gap-1 text-xs font-medium text-stone-400">
-                    Sets
-                    <input
-                      type="number"
-                      name="weightsSets"
-                      defaultValue={3}
-                      className={`${inputClass} py-2.5 text-base sm:w-20`}
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1 text-xs font-medium text-stone-400">
-                    {timedRows[rowId] ? "Time (sec)" : "Reps"}
-                    <input
-                      type="text"
-                      name="weightsReps"
-                      className={`${inputClass} py-2.5 text-base sm:w-24`}
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1 text-xs font-medium text-stone-400">
-                    Weight
-                    <input
-                      type="text"
-                      name="weightsWeight"
-                      className={`${inputClass} py-2.5 text-base sm:w-28`}
-                    />
-                  </label>
-                  <label
-                    title="Optional — recommends a weight from the athlete's estimated max for this lift"
-                    className="flex flex-col gap-1 text-xs font-medium text-stone-400"
-                  >
-                    % of max
-                    <input
-                      type="number"
-                      step="1"
-                      name="weightsPercent"
-                      className={`${inputClass} py-2.5 text-base sm:w-28`}
-                    />
-                  </label>
-                  <label
-                    title="Optional — runs a countdown timer between sets in the workout player"
-                    className="flex flex-col gap-1 text-xs font-medium text-stone-400"
-                  >
-                    Rest (sec)
-                    <input
-                      type="number"
-                      step="1"
-                      name="weightsRest"
-                      className={`${inputClass} py-2.5 text-base sm:w-28`}
-                    />
-                  </label>
-                  <label
-                    title="Check if this is a timed set (e.g. plank hold, farmer carry) — the athlete logs time instead of reps"
-                    className="flex flex-col gap-1 text-xs font-medium text-stone-400"
-                  >
-                    Timed?
-                    <span className="flex h-[3.125rem] items-center gap-2 rounded-md border border-stone-700 px-3 text-sm font-medium text-stone-300">
-                      <input
-                        type="hidden"
-                        name="weightsTimed"
-                        value={timedRows[rowId] ? "true" : "false"}
-                      />
-                      <input
-                        type="checkbox"
-                        checked={Boolean(timedRows[rowId])}
-                        onChange={(e) =>
-                          setTimedRows((t) => ({ ...t, [rowId]: e.target.checked }))
-                        }
-                        className="h-4 w-4 accent-gold"
-                      />
-                      Timed
-                    </span>
-                  </label>
-                  {totalWeightsRows > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => removeWeightsRow(group.groupId, rowId)}
-                      aria-label="Remove exercise"
-                      className="col-span-2 flex items-center justify-center gap-1.5 rounded-md border border-stone-700 py-2 text-sm font-medium text-stone-500 transition hover:border-red-400 hover:text-red-400 sm:col-span-1 sm:h-[3.125rem] sm:w-10"
-                    >
-                      <X className="h-4 w-4" />
-                      <span className="sm:hidden">Remove exercise</span>
-                    </button>
-                  )}
-                </div>
-              </div>
+            {group.rows.map((row, rowIndex) => (
+              <WeightsRow
+                key={row.rowId}
+                label={labelFor(groupIndex, rowIndex, group.rows.length)}
+                row={row}
+                exercises={exercises}
+                canRemove={totalWeightsRows > 1}
+                onChange={(next) => updateWeightsRow(group.groupId, row.rowId, next)}
+                onRemove={() => removeWeightsRow(group.groupId, row.rowId)}
+              />
             ))}
             <button
               type="button"

@@ -103,29 +103,33 @@ export async function assignWorkout(formData: FormData) {
     .filter((ex) => ex.name.trim() !== "");
 
   const weightsNames = formData.getAll("weightsExercise") as string[];
-  const weightsSets = formData.getAll("weightsSets") as string[];
-  const weightsReps = formData.getAll("weightsReps") as string[];
-  const weightsWeight = formData.getAll("weightsWeight") as string[];
-  const weightsPercent = formData.getAll("weightsPercent") as string[];
   const weightsRest = formData.getAll("weightsRest") as string[];
   const weightsTimed = formData.getAll("weightsTimed") as string[];
   const weightsLabel = formData.getAll("weightsLabel") as string[];
+  const weightsSetTargetsRaw = formData.getAll("weightsSetTargets") as string[];
   const exerciseIdByName = await resolveExerciseIds(supabase, weightsNames);
   const weightsExercises = weightsNames
-    .map((name, i) => ({
-      workout_id: workout.id,
-      section: "weights",
-      name,
-      exercise_id: exerciseIdByName.get(name.trim()) ?? null,
-      target_sets: parseInt(weightsSets[i], 10) || 1,
-      target_reps: weightsReps[i] || "",
-      target_weight: weightsWeight[i] || "",
-      target_percent: weightsPercent[i] ? parseFloat(weightsPercent[i]) : null,
-      rest_seconds: weightsRest[i] ? parseInt(weightsRest[i], 10) : null,
-      is_timed: weightsTimed[i] === "true",
-      display_label: weightsLabel[i] || null,
-      order_index: i,
-    }))
+    .map((name, i) => {
+      const setTargets: { reps: string; weight: string; percent: string }[] = JSON.parse(
+        weightsSetTargetsRaw[i] || "[]"
+      );
+      const first = setTargets[0];
+      return {
+        workout_id: workout.id,
+        section: "weights",
+        name,
+        exercise_id: exerciseIdByName.get(name.trim()) ?? null,
+        target_sets: setTargets.length || 1,
+        target_reps: first?.reps || "",
+        target_weight: first?.weight || "",
+        target_percent: first?.percent ? parseFloat(first.percent) : null,
+        rest_seconds: weightsRest[i] ? parseInt(weightsRest[i], 10) : null,
+        is_timed: weightsTimed[i] === "true",
+        display_label: weightsLabel[i] || null,
+        set_targets: setTargets.length > 0 ? setTargets : null,
+        order_index: i,
+      };
+    })
     .filter((ex) => ex.name.trim() !== "");
 
   const allExercises = [...warmupExercises, ...weightsExercises];

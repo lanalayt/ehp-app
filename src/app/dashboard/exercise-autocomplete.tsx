@@ -10,12 +10,14 @@ export default function ExerciseAutocomplete({
   exercises,
   defaultValue = "",
   className = "",
+  onValueChange,
 }: {
   name: string;
   placeholder: string;
   exercises: string[];
   defaultValue?: string;
   className?: string;
+  onValueChange?: (value: string) => void;
 }) {
   const [value, setValue] = useState(defaultValue);
   const [open, setOpen] = useState(false);
@@ -36,6 +38,7 @@ export default function ExerciseAutocomplete({
         value={value}
         onChange={(e) => {
           setValue(e.target.value);
+          onValueChange?.(e.target.value);
           setOpen(true);
         }}
         onFocus={() => setOpen(true)}
@@ -52,6 +55,7 @@ export default function ExerciseAutocomplete({
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   setValue(option);
+                  onValueChange?.(option);
                   setOpen(false);
                 }}
                 className="block w-full px-3 py-2 text-left text-sm text-cream hover:bg-stone-800"

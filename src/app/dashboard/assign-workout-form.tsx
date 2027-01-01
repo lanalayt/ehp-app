@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { assignWorkout } from "./actions";
 import AssignToSelect, { inputClass, type Athlete } from "./assign-to-select";
 import ConditioningFields from "./conditioning-fields";
 import WeightsRow, { newWeightsRow, type WeightsRowState } from "./weights-row";
+import WorkoutPreview, { buildPreview, type PreviewData } from "./workout-preview";
 
 export default function AssignWorkoutForm({
   athletes,
@@ -23,6 +24,8 @@ export default function AssignWorkoutForm({
   const [includeConditioning, setIncludeConditioning] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+  const [previewData, setPreviewData] = useState<PreviewData | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const totalWeightsRows = weightsGroups.reduce((sum, g) => sum + g.rows.length, 0);
 
@@ -66,11 +69,13 @@ export default function AssignWorkoutForm({
 
   return (
     <form
+      ref={formRef}
       action={async (formData) => {
         setSubmitting(true);
         await assignWorkout(formData);
         setSubmitting(false);
         setDone(true);
+        setPreviewData(null);
         setWarmupRows([0]);
         setWeightsGroups([{ groupId: 0, rows: [newWeightsRow(0)] }]);
         setIncludeConditioning(false);
@@ -113,7 +118,7 @@ export default function AssignWorkoutForm({
               name="warmupItem"
               placeholder="e.g. 500m row"
               autoComplete="off"
-              className={`flex-1 ${inputClass}`}
+              className={`min-w-0 flex-1 ${inputClass}`}
             />
             {warmupRows.length > 1 && (
               <button
@@ -200,13 +205,21 @@ export default function AssignWorkoutForm({
       )}
 
       <button
-        type="submit"
-        disabled={submitting}
-        className="mt-1 w-fit rounded-md bg-gold px-4 py-2 text-sm font-semibold text-black transition hover:brightness-110 disabled:opacity-50"
+        type="button"
+        onClick={() => formRef.current && setPreviewData(buildPreview(formRef.current))}
+        className="mt-1 w-fit rounded-md bg-gold px-4 py-2 text-sm font-semibold text-black transition hover:brightness-110"
       >
-        {submitting ? "Assigning..." : "Assign workout"}
+        Preview workout
       </button>
       {done && <span className="text-sm text-gold">Workout assigned.</span>}
+
+      {previewData && (
+        <WorkoutPreview
+          data={previewData}
+          submitting={submitting}
+          onEdit={() => setPreviewData(null)}
+        />
+      )}
     </form>
   );
 }

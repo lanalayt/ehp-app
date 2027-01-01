@@ -30,13 +30,6 @@ export default function ConditioningForm({
       <AssignToSelect athletes={athletes} defaultValue={defaultAssignTo} />
 
       <input
-        type="text"
-        name="title"
-        placeholder="Title (e.g. Friday Burner, Helen)"
-        className={inputClass}
-      />
-
-      <input
         type="date"
         name="workoutDate"
         required

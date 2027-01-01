@@ -34,6 +34,16 @@ export default function ConditioningFields() {
 
   return (
     <>
+      <label className="flex flex-col gap-1 text-xs font-medium text-stone-400">
+        Name (optional)
+        <input
+          type="text"
+          name="conditioningName"
+          placeholder="e.g. Helen, Friday Burner"
+          className={inputClass}
+        />
+      </label>
+
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <label className="col-span-2 flex flex-col gap-1 text-xs font-medium text-stone-400 sm:col-span-1 sm:w-40">
           Format
@@ -83,20 +93,20 @@ export default function ConditioningFields() {
       </div>
 
       {movementRows.map((rowId) => (
-        <div key={rowId} className="flex gap-2">
+        <div key={rowId} className="flex min-w-0 gap-2">
           <input
             type="text"
             name="conditioningMovement"
             placeholder="Movement (e.g. Burpees)"
             autoComplete="off"
-            className={`flex-1 ${inputClass}`}
+            className={`min-w-0 flex-1 ${inputClass}`}
           />
           <input
             type="text"
             name="conditioningMovementReps"
             placeholder="Reps / distance"
             autoComplete="off"
-            className={`w-32 ${inputClass}`}
+            className={`w-24 min-w-0 sm:w-32 ${inputClass}`}
           />
           {movementRows.length > 1 && (
             <button

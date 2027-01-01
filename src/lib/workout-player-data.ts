@@ -7,6 +7,7 @@ export type WarmupItem = { id: string; name: string };
 
 export type ConditioningData = {
   id: string;
+  name: string | null;
   format: string;
   timeCapMinutes: number | null;
   rounds: number | null;
@@ -166,7 +167,7 @@ export async function getWorkoutPlayerData(
 
   const { data: conditioningBlockRow } = await supabase
     .from("conditioning_blocks")
-    .select("id, format, time_cap_minutes, rounds, work_seconds, rest_seconds, notes")
+    .select("id, name, format, time_cap_minutes, rounds, work_seconds, rest_seconds, notes")
     .eq("workout_id", workout.id)
     .maybeSingle();
 
@@ -187,6 +188,7 @@ export async function getWorkoutPlayerData(
 
     conditioning = {
       id: conditioningBlockRow.id,
+      name: conditioningBlockRow.name,
       format: conditioningBlockRow.format,
       timeCapMinutes: conditioningBlockRow.time_cap_minutes,
       rounds: conditioningBlockRow.rounds,

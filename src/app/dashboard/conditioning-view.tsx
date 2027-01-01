@@ -55,7 +55,9 @@ export default async function ConditioningView({
           <div key={conditioning.id} className="rounded-2xl border border-stone-800 bg-stone-900 p-6">
             <div className="flex items-center gap-2">
               <Timer className="h-5 w-5 text-gold" />
-              <h2 className="font-display text-2xl tracking-wide text-cream">CONDITIONING</h2>
+              <h2 className="font-display text-2xl tracking-wide text-cream">
+                {conditioning.name || "CONDITIONING"}
+              </h2>
             </div>
             <p className="mt-2 text-sm font-medium text-gold">{conditioning.format}</p>
             <p className="text-sm text-stone-400">

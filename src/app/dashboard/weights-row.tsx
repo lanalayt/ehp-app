@@ -29,7 +29,7 @@ export function newWeightsRow(rowId: number): WeightsRowState {
   };
 }
 
-function summarizeSet(set: SetTarget, timed: boolean) {
+export function summarizeSet(set: SetTarget, timed: boolean) {
   const parts: string[] = [];
   if (set.reps) parts.push(`${set.reps}${timed ? "s" : " reps"}`);
   if (set.weight) parts.push(`@ ${set.weight}`);
@@ -73,15 +73,23 @@ export default function WeightsRow({
     </span>
   );
 
+  // Rendered once, regardless of lock state, so every row always submits
+  // complete data — leaving a row unlocked must never drop its values.
+  const commonHiddenFields = (
+    <>
+      <input type="hidden" name="weightsLabel" value={label} />
+      <input type="hidden" name="weightsRest" value={row.restSeconds} />
+      <input type="hidden" name="weightsTimed" value={row.timed ? "true" : "false"} />
+      <input type="hidden" name="weightsSetTargets" value={JSON.stringify(row.sets)} />
+    </>
+  );
+
   if (row.locked) {
     return (
       <div className="flex items-start gap-3 rounded-lg border border-stone-800 bg-black/40 p-3">
         {labelBadge}
-        <input type="hidden" name="weightsLabel" value={label} />
+        {commonHiddenFields}
         <input type="hidden" name="weightsExercise" value={row.exerciseName} />
-        <input type="hidden" name="weightsRest" value={row.restSeconds} />
-        <input type="hidden" name="weightsTimed" value={row.timed ? "true" : "false"} />
-        <input type="hidden" name="weightsSetTargets" value={JSON.stringify(row.sets)} />
         <div className="min-w-0 flex-1">
           <p className="font-medium text-cream">{row.exerciseName || "(untitled exercise)"}</p>
           <ul className="mt-1 flex flex-col gap-0.5 text-sm text-stone-400">
@@ -123,7 +131,7 @@ export default function WeightsRow({
     <div className="flex flex-col gap-2 rounded-lg border border-stone-800 p-3">
       <div className="flex items-start gap-3">
         {labelBadge}
-        <input type="hidden" name="weightsLabel" value={label} />
+        {commonHiddenFields}
         <div className="w-full flex-1">
           <ExerciseAutocomplete
             name="weightsExercise"

@@ -95,9 +95,15 @@ export async function assignWorkout(formData: FormData) {
       workout_id: workout.id,
       section: "warmup",
       name,
+      exercise_id: null,
       target_sets: 1,
       target_reps: "",
       target_weight: "",
+      target_percent: null,
+      rest_seconds: null,
+      is_timed: false,
+      display_label: null,
+      set_targets: null,
       order_index: i,
     }))
     .filter((ex) => ex.name.trim() !== "");
@@ -142,6 +148,7 @@ export async function assignWorkout(formData: FormData) {
 
   const conditioningFormat = String(formData.get("conditioningFormat") || "").trim();
   if (conditioningFormat) {
+    const conditioningName = String(formData.get("conditioningName") || "").trim();
     const timeCap = formData.get("conditioningTimeCap");
     const rounds = formData.get("conditioningRounds");
     const work = formData.get("conditioningWork");
@@ -152,6 +159,7 @@ export async function assignWorkout(formData: FormData) {
       .from("conditioning_blocks")
       .insert({
         workout_id: workout.id,
+        name: conditioningName || null,
         format: conditioningFormat,
         time_cap_minutes: timeCap ? parseInt(String(timeCap), 10) : null,
         rounds: rounds ? parseInt(String(rounds), 10) : null,
@@ -197,7 +205,7 @@ export async function addConditioning(formData: FormData) {
 
   const assignTo = String(formData.get("assignTo"));
   const workoutDate = String(formData.get("workoutDate"));
-  const title = String(formData.get("title") || "").trim();
+  const conditioningName = String(formData.get("conditioningName") || "").trim();
   const conditioningFormat = String(formData.get("conditioningFormat") || "").trim();
   if (!conditioningFormat) throw new Error("Format is required");
 
@@ -233,7 +241,7 @@ export async function addConditioning(formData: FormData) {
       .from("workouts")
       .insert({
         program_id: program.id,
-        title: title || "Conditioning",
+        title: conditioningName || "Conditioning",
         workout_date: workoutDate,
       })
       .select("id")
@@ -252,6 +260,7 @@ export async function addConditioning(formData: FormData) {
     .from("conditioning_blocks")
     .insert({
       workout_id: workoutId,
+      name: conditioningName || null,
       format: conditioningFormat,
       time_cap_minutes: timeCap ? parseInt(String(timeCap), 10) : null,
       rounds: rounds ? parseInt(String(rounds), 10) : null,

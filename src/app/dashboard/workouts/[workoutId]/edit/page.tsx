@@ -88,7 +88,9 @@ export default async function EditWorkoutPage({
         sets,
         restSeconds: e.rest_seconds != null ? String(e.rest_seconds) : "",
         timed: e.is_timed,
-        locked: false,
+        // Already-saved exercises start locked (collapsed to a summary) —
+        // the coach taps Edit on just the one they came here to change.
+        locked: true,
       };
 
       const gNum = groupNumber(e.display_label, i);

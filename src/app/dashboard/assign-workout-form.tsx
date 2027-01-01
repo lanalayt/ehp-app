@@ -110,65 +110,83 @@ export default function AssignWorkoutForm({
                 className="w-full"
               />
             </div>
-            <div className="flex gap-2">
-              <input
-                type="number"
-                name="weightsSets"
-                placeholder="Sets"
-                defaultValue={3}
-                className={`w-full sm:w-16 ${inputClass}`}
-              />
-              <input
-                type="text"
-                name="weightsReps"
-                placeholder={timedRows[rowId] ? "Time (sec)" : "Reps"}
-                className={`w-full sm:w-20 ${inputClass}`}
-              />
-              <input
-                type="text"
-                name="weightsWeight"
-                placeholder="Weight"
-                className={`w-full sm:w-24 ${inputClass}`}
-              />
-              <input
-                type="number"
-                step="1"
-                name="weightsPercent"
-                placeholder="% of max"
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-end">
+              <label className="flex flex-col gap-1 text-xs font-medium text-stone-400">
+                Sets
+                <input
+                  type="number"
+                  name="weightsSets"
+                  defaultValue={3}
+                  className={`${inputClass} py-2.5 text-base sm:w-20`}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-medium text-stone-400">
+                {timedRows[rowId] ? "Time (sec)" : "Reps"}
+                <input
+                  type="text"
+                  name="weightsReps"
+                  className={`${inputClass} py-2.5 text-base sm:w-24`}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-medium text-stone-400">
+                Weight
+                <input
+                  type="text"
+                  name="weightsWeight"
+                  className={`${inputClass} py-2.5 text-base sm:w-28`}
+                />
+              </label>
+              <label
                 title="Optional — recommends a weight from the athlete's estimated max for this lift"
-                className={`w-full sm:w-24 ${inputClass}`}
-              />
-              <input
-                type="number"
-                step="1"
-                name="weightsRest"
-                placeholder="Rest (sec)"
+                className="flex flex-col gap-1 text-xs font-medium text-stone-400"
+              >
+                % of max
+                <input
+                  type="number"
+                  step="1"
+                  name="weightsPercent"
+                  className={`${inputClass} py-2.5 text-base sm:w-28`}
+                />
+              </label>
+              <label
                 title="Optional — runs a countdown timer between sets in the workout player"
-                className={`w-full sm:w-24 ${inputClass}`}
-              />
+                className="flex flex-col gap-1 text-xs font-medium text-stone-400"
+              >
+                Rest (sec)
+                <input
+                  type="number"
+                  step="1"
+                  name="weightsRest"
+                  className={`${inputClass} py-2.5 text-base sm:w-28`}
+                />
+              </label>
               <label
                 title="Check if this is a timed set (e.g. plank hold, farmer carry) — the athlete logs time instead of reps"
-                className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-stone-700 px-2 text-xs font-medium text-stone-300"
+                className="flex flex-col gap-1 text-xs font-medium text-stone-400"
               >
-                <input type="hidden" name="weightsTimed" value={timedRows[rowId] ? "true" : "false"} />
-                <input
-                  type="checkbox"
-                  checked={Boolean(timedRows[rowId])}
-                  onChange={(e) =>
-                    setTimedRows((t) => ({ ...t, [rowId]: e.target.checked }))
-                  }
-                  className="accent-gold"
-                />
-                Timed
+                Timed?
+                <span className="flex h-[3.125rem] items-center gap-2 rounded-md border border-stone-700 px-3 text-sm font-medium text-stone-300">
+                  <input type="hidden" name="weightsTimed" value={timedRows[rowId] ? "true" : "false"} />
+                  <input
+                    type="checkbox"
+                    checked={Boolean(timedRows[rowId])}
+                    onChange={(e) =>
+                      setTimedRows((t) => ({ ...t, [rowId]: e.target.checked }))
+                    }
+                    className="h-4 w-4 accent-gold"
+                  />
+                  Timed
+                </span>
               </label>
               {weightsRows.length > 1 && (
                 <button
                   type="button"
                   onClick={() => setWeightsRows((r) => r.filter((id) => id !== rowId))}
                   aria-label="Remove exercise"
-                  className="shrink-0 rounded-md border border-stone-700 p-2 text-stone-500 transition hover:border-red-400 hover:text-red-400"
+                  className="col-span-2 flex items-center justify-center gap-1.5 rounded-md border border-stone-700 py-2 text-sm font-medium text-stone-500 transition hover:border-red-400 hover:text-red-400 sm:col-span-1 sm:h-[3.125rem] sm:w-10"
                 >
                   <X className="h-4 w-4" />
+                  <span className="sm:hidden">Remove exercise</span>
                 </button>
               )}
             </div>

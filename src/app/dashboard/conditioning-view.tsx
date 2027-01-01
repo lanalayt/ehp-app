@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Timer, Zap } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkoutPlayerData } from "@/lib/workout-player-data";
-import ConditioningLogger from "./conditioning-logger";
+import ConditioningLeaderboard from "./conditioning-leaderboard";
+import ConditioningTimer from "./conditioning-timer";
 
 export default async function ConditioningView({
   userId,
@@ -81,9 +82,15 @@ export default async function ConditioningView({
             {conditioning.notes && (
               <p className="mt-3 text-sm text-stone-500">{conditioning.notes}</p>
             )}
-            <ConditioningLogger
+            <ConditioningTimer
               conditioningBlockId={conditioning.id}
+              timeCapMinutes={conditioning.timeCapMinutes}
               existingResult={conditioning.existingResult ?? undefined}
+            />
+            <ConditioningLeaderboard
+              conditioningBlockId={conditioning.id}
+              timeCapMinutes={conditioning.timeCapMinutes}
+              userId={userId}
             />
           </div>
         ))

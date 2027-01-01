@@ -304,10 +304,20 @@ export async function logConditioning(formData: FormData) {
   const result = String(formData.get("result") || "").trim();
   if (!result) return;
 
+  const elapsedRaw = formData.get("elapsedSeconds");
+  const elapsedSeconds = elapsedRaw ? parseInt(String(elapsedRaw), 10) : null;
+  const sharedToLeaderboard = String(formData.get("sharedToLeaderboard")) === "true";
+
   const { error } = await supabase
     .from("conditioning_logs")
     .upsert(
-      { conditioning_block_id: conditioningBlockId, athlete_id: user.id, result },
+      {
+        conditioning_block_id: conditioningBlockId,
+        athlete_id: user.id,
+        result,
+        elapsed_seconds: elapsedSeconds,
+        shared_to_leaderboard: sharedToLeaderboard,
+      },
       { onConflict: "conditioning_block_id,athlete_id" }
     );
   if (error) throw new Error(error.message);

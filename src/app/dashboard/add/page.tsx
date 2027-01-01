@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Dumbbell, Timer } from "lucide-react";
+import { Dumbbell, Pencil, Timer } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { getToday } from "@/lib/today";
+import DeleteWorkoutButton from "../delete-workout-button";
 import LatinCross from "../latin-cross";
 
 const OPTIONS = [
@@ -25,6 +27,13 @@ const OPTIONS = [
   },
 ];
 
+type UpcomingWorkout = {
+  id: string;
+  title: string;
+  workout_date: string;
+  programs: { name: string; athlete_id: string | null; track: string | null };
+};
+
 export default async function AddPage() {
   const supabase = await createClient();
   const {
@@ -38,6 +47,21 @@ export default async function AddPage() {
     .eq("id", user.id)
     .single();
   if (profile?.role !== "coach") redirect("/dashboard");
+
+  const today = await getToday();
+
+  const [{ data: athletes }, { data: workouts }] = await Promise.all([
+    supabase.from("profiles").select("id, full_name").eq("role", "athlete"),
+    supabase
+      .from("workouts")
+      .select("id, title, workout_date, programs!inner(name, athlete_id, track)")
+      .gte("workout_date", today)
+      .order("workout_date")
+      .limit(100)
+      .overrideTypes<UpcomingWorkout[], { merge: false }>(),
+  ]);
+
+  const athleteNameById = new Map((athletes ?? []).map((a) => [a.id, a.full_name]));
 
   return (
     <div className="flex flex-col gap-3">
@@ -57,6 +81,47 @@ export default async function AddPage() {
           </div>
         </Link>
       ))}
+
+      <div className="mt-4 rounded-2xl border border-stone-800 bg-stone-900 p-5">
+        <h2 className="font-display text-xl tracking-wide text-cream">UPCOMING WORKOUTS</h2>
+        {(workouts ?? []).length === 0 ? (
+          <p className="mt-2 text-sm text-stone-400">Nothing scheduled yet.</p>
+        ) : (
+          <ul className="mt-3 flex max-h-96 flex-col divide-y divide-stone-800 overflow-y-auto">
+            {(workouts ?? []).map((w) => {
+              const program = w.programs;
+              return (
+                <li
+                  key={w.id}
+                  className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <span className="min-w-0">
+                    <span className="font-medium text-cream">{w.title}</span>{" "}
+                    <span className="text-stone-400">
+                      —{" "}
+                      {program.athlete_id
+                        ? athleteNameById.get(program.athlete_id) || "athlete"
+                        : program.name}
+                    </span>
+                    <span className="block text-xs text-stone-500">{w.workout_date}</span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-2">
+                    <Link
+                      href={`/dashboard/workouts/${w.id}/edit`}
+                      aria-label={`Edit ${w.title}`}
+                      className="flex items-center gap-1.5 rounded-md border border-stone-700 px-2.5 py-1 text-xs font-medium text-stone-400 transition hover:border-gold hover:text-gold"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      Edit
+                    </Link>
+                    <DeleteWorkoutButton workoutId={w.id} workoutTitle={w.title} />
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }

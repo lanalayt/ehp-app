@@ -137,7 +137,7 @@ export default async function CommunityPage({
     <div className="flex flex-col gap-5">
       <CircleTabs
         active={board}
-        size="sm"
+        fit
         items={BOARDS.map((b) => ({
           key: b.id,
           label: b.label,

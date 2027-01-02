@@ -3,7 +3,7 @@ import { bestEstimatedMax, roundToNearest } from "@/lib/one-rep-max";
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
-export type WarmupItem = { id: string; name: string };
+export type WarmupItem = { id: string; name: string; repsOrDistance: string | null };
 
 export type ConditioningData = {
   id: string;
@@ -211,7 +211,7 @@ export async function getWorkoutPlayerData(
 
   const warmupItems: WarmupItem[] = (exercises ?? [])
     .filter((e) => e.section === "warmup")
-    .map((e) => ({ id: e.id, name: e.name }));
+    .map((e) => ({ id: e.id, name: e.name, repsOrDistance: e.target_reps || null }));
 
   const weightsExercises: WeightsExerciseData[] = (exercises ?? [])
     .filter((e) => e.section === "weights")

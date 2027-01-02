@@ -7,7 +7,7 @@ import { inputClass } from "./assign-to-select";
 import ConditioningFields, { type ConditioningMovementDefault } from "./conditioning-fields";
 import WeightsRow, { newWeightsRow, type WeightsRowState } from "./weights-row";
 
-export type EditWarmupRow = { id: string; name: string };
+export type EditWarmupRow = { id: string; name: string; reps: string };
 export type EditWeightsGroup = { groupId: number; rows: WeightsRowState[] };
 export type EditConditioning = {
   blockId: string;
@@ -51,7 +51,7 @@ export default function EditWorkoutForm({
   const [warmupRows, setWarmupRows] = useState(
     warmup.length > 0
       ? warmup.map((w) => ({ key: nextKey(), ...w }))
-      : [{ key: nextKey(), id: "", name: "" }]
+      : [{ key: nextKey(), id: "", name: "", reps: "" }]
   );
   const [weightsGroups, setWeightsGroups] = useState<EditWeightsGroup[]>(
     initialWeightsGroups.length > 0
@@ -139,15 +139,23 @@ export default function EditWorkoutForm({
       <div className="flex flex-col gap-2 border-t border-stone-800 pt-3">
         <p className="text-sm font-medium text-stone-300">Warmup</p>
         {warmupRows.map((row) => (
-          <div key={row.key} className="flex gap-2">
+          <div key={row.key} className="flex min-w-0 gap-2">
             <input type="hidden" name="warmupId" value={row.id} />
             <input
               type="text"
               name="warmupItem"
-              placeholder="e.g. 500m row"
+              placeholder="e.g. Row"
               autoComplete="off"
               defaultValue={row.name}
               className={`min-w-0 flex-1 ${inputClass}`}
+            />
+            <input
+              type="text"
+              name="warmupReps"
+              placeholder="Reps / distance"
+              autoComplete="off"
+              defaultValue={row.reps}
+              className={`w-24 min-w-0 sm:w-32 ${inputClass}`}
             />
             {warmupRows.length > 1 && (
               <button
@@ -163,7 +171,7 @@ export default function EditWorkoutForm({
         ))}
         <button
           type="button"
-          onClick={() => setWarmupRows((r) => [...r, { key: nextKey(), id: "", name: "" }])}
+          onClick={() => setWarmupRows((r) => [...r, { key: nextKey(), id: "", name: "", reps: "" }])}
           className="flex w-fit items-center gap-1 text-sm font-medium text-gold"
         >
           <Plus className="h-4 w-4" />

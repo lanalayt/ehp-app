@@ -16,7 +16,7 @@ import {
 import { formatDate } from "@/lib/dates";
 import { repeatWorkout } from "./actions";
 
-type WarmupItem = { id: string; name: string };
+type WarmupItem = { id: string; name: string; repsOrDistance: string | null };
 type WeightsExercise = {
   id: string;
   displayLabel: string | null;
@@ -154,9 +154,17 @@ export default function WorkoutDayCard({
                 </div>
                 <ul className="mt-2 flex flex-col gap-1.5">
                   {warmupItems.map((item) => (
-                    <li key={item.id} className="flex items-center gap-2 text-sm text-stone-300">
-                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-gold" />
-                      {item.name}
+                    <li
+                      key={item.id}
+                      className="flex items-center justify-between gap-3 text-sm"
+                    >
+                      <span className="flex items-center gap-2 text-cream">
+                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-gold" />
+                        {item.name}
+                      </span>
+                      {item.repsOrDistance && (
+                        <span className="shrink-0 text-stone-400">{item.repsOrDistance}</span>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -212,11 +220,13 @@ export default function WorkoutDayCard({
                     .join(" · ")}
                 </p>
                 {conditioning.movements.length > 0 && (
-                  <ul className="mt-2 flex flex-col gap-1 text-sm text-stone-300">
+                  <ul className="mt-2 flex flex-col gap-1.5">
                     {conditioning.movements.map((m) => (
-                      <li key={m.id}>
-                        {m.name}
-                        {m.repsOrDistance ? ` — ${m.repsOrDistance}` : ""}
+                      <li key={m.id} className="flex items-center justify-between gap-3 text-sm">
+                        <span className="text-cream">{m.name}</span>
+                        {m.repsOrDistance && (
+                          <span className="shrink-0 text-stone-400">{m.repsOrDistance}</span>
+                        )}
                       </li>
                     ))}
                   </ul>

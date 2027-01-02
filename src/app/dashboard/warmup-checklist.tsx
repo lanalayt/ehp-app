@@ -46,8 +46,11 @@ export default function WarmupChecklist({ items }: { items: WarmupItem[] }) {
                 >
                   {done && <Check className="h-3.5 w-3.5" />}
                 </span>
-                <span className={`text-sm ${done ? "text-cream" : "text-stone-300"}`}>
+                <span className={`flex flex-1 items-center justify-between gap-3 text-sm ${done ? "text-cream" : "text-stone-300"}`}>
                   {item.name}
+                  {item.repsOrDistance && (
+                    <span className="shrink-0 text-stone-500">{item.repsOrDistance}</span>
+                  )}
                 </span>
               </label>
             </li>

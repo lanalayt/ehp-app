@@ -112,13 +112,20 @@ export default function AssignWorkoutForm({
       <div className="flex flex-col gap-2 border-t border-stone-800 pt-3">
         <p className="text-sm font-medium text-stone-300">Warmup</p>
         {warmupRows.map((rowId) => (
-          <div key={rowId} className="flex gap-2">
+          <div key={rowId} className="flex min-w-0 gap-2">
             <input
               type="text"
               name="warmupItem"
-              placeholder="e.g. 500m row"
+              placeholder="e.g. Row"
               autoComplete="off"
               className={`min-w-0 flex-1 ${inputClass}`}
+            />
+            <input
+              type="text"
+              name="warmupReps"
+              placeholder="Reps / distance"
+              autoComplete="off"
+              className={`w-24 min-w-0 sm:w-32 ${inputClass}`}
             />
             {warmupRows.length > 1 && (
               <button

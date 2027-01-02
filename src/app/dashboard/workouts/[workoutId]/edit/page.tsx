@@ -67,7 +67,7 @@ export default async function EditWorkoutPage({
 
   const warmup: EditWarmupRow[] = (exerciseRows ?? [])
     .filter((e) => e.section === "warmup")
-    .map((e) => ({ id: e.id, name: e.name }));
+    .map((e) => ({ id: e.id, name: e.name, reps: e.target_reps || "" }));
 
   const weightsGroups: { groupId: number; number: number; rows: WeightsRowState[] }[] = [];
   (exerciseRows ?? [])

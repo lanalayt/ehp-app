@@ -90,6 +90,7 @@ export async function assignWorkout(formData: FormData) {
     .single();
   if (workoutError) throw new Error(workoutError.message);
 
+  const warmupReps = formData.getAll("warmupReps") as string[];
   const warmupExercises = (formData.getAll("warmupItem") as string[])
     .map((name, i) => ({
       workout_id: workout.id,
@@ -97,7 +98,7 @@ export async function assignWorkout(formData: FormData) {
       name,
       exercise_id: null,
       target_sets: 1,
-      target_reps: "",
+      target_reps: warmupReps[i] || "",
       target_weight: "",
       target_percent: null,
       rest_seconds: null,
@@ -539,8 +540,14 @@ export async function updateWorkout(formData: FormData) {
 
   const warmupIds = formData.getAll("warmupId") as string[];
   const warmupNames = formData.getAll("warmupItem") as string[];
+  const warmupReps = formData.getAll("warmupReps") as string[];
   const warmupRows = warmupNames
-    .map((name, i) => ({ id: warmupIds[i] || null, name, order_index: i }))
+    .map((name, i) => ({
+      id: warmupIds[i] || null,
+      name,
+      reps: warmupReps[i] || "",
+      order_index: i,
+    }))
     .filter((r) => r.name.trim() !== "");
 
   const weightsIds = formData.getAll("weightsId") as string[];
@@ -592,7 +599,7 @@ export async function updateWorkout(formData: FormData) {
     if (row.id) {
       await supabase
         .from("workout_exercises")
-        .update({ name: row.name, order_index: row.order_index })
+        .update({ name: row.name, target_reps: row.reps, order_index: row.order_index })
         .eq("id", row.id);
     } else {
       await supabase.from("workout_exercises").insert({
@@ -600,7 +607,7 @@ export async function updateWorkout(formData: FormData) {
         section: "warmup",
         name: row.name,
         target_sets: 1,
-        target_reps: "",
+        target_reps: row.reps,
         target_weight: "",
         order_index: row.order_index,
       });

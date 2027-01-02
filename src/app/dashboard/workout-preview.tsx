@@ -6,7 +6,7 @@ export type PreviewData = {
   title: string;
   workoutDate: string;
   notes: string;
-  warmupItems: string[];
+  warmupItems: { name: string; repsOrDistance: string }[];
   weightsExercises: {
     label: string;
     name: string;
@@ -34,7 +34,11 @@ export function buildPreview(form: HTMLFormElement): PreviewData {
   const select = form.querySelector('select[name="assignTo"]') as HTMLSelectElement | null;
   const assignToLabel = select?.selectedOptions[0]?.text || "—";
 
-  const warmupItems = (fd.getAll("warmupItem") as string[]).filter((s) => s.trim());
+  const warmupNames = fd.getAll("warmupItem") as string[];
+  const warmupRepsRaw = fd.getAll("warmupReps") as string[];
+  const warmupItems = warmupNames
+    .map((name, i) => ({ name, repsOrDistance: warmupRepsRaw[i] || "" }))
+    .filter((w) => w.name.trim());
 
   const labels = fd.getAll("weightsLabel") as string[];
   const names = fd.getAll("weightsExercise") as string[];
@@ -125,9 +129,14 @@ export default function WorkoutPreview({
             <h3 className="text-base font-semibold uppercase tracking-wide text-stone-200">
               Warmup
             </h3>
-            <ul className="mt-2 flex flex-col gap-1 text-sm text-stone-300">
+            <ul className="mt-2 flex flex-col gap-1.5">
               {data.warmupItems.map((item, i) => (
-                <li key={i}>{item}</li>
+                <li key={i} className="flex items-center justify-between gap-3 text-sm">
+                  <span className="text-cream">{item.name}</span>
+                  {item.repsOrDistance && (
+                    <span className="shrink-0 text-stone-400">{item.repsOrDistance}</span>
+                  )}
+                </li>
               ))}
             </ul>
           </div>
@@ -179,11 +188,13 @@ export default function WorkoutPreview({
                 .join(" · ")}
             </p>
             {data.conditioning.movements.length > 0 && (
-              <ul className="mt-2 flex flex-col gap-0.5 text-sm text-stone-300">
+              <ul className="mt-2 flex flex-col gap-1.5">
                 {data.conditioning.movements.map((m, i) => (
-                  <li key={i}>
-                    {m.name}
-                    {m.repsOrDistance ? ` — ${m.repsOrDistance}` : ""}
+                  <li key={i} className="flex items-center justify-between gap-3 text-sm">
+                    <span className="text-cream">{m.name}</span>
+                    {m.repsOrDistance && (
+                      <span className="shrink-0 text-stone-400">{m.repsOrDistance}</span>
+                    )}
                   </li>
                 ))}
               </ul>

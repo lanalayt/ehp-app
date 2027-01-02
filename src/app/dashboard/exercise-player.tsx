@@ -1,14 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Check, CirclePlay, History, Repeat, Video as VideoIcon } from "lucide-react";
+import { Check, CirclePlay, History, Repeat } from "lucide-react";
 import { formatDate } from "@/lib/dates";
 import { roundToNearest } from "@/lib/one-rep-max";
 import { logSets } from "./actions";
 import RestTimer from "./rest-timer";
 import HowToVideo from "./how-to-video";
 import SubstituteLiftPicker from "./substitute-lift-picker";
-import VideoUploader from "./video-uploader";
 import type { WeightsExerciseData } from "@/lib/workout-player-data";
 
 const actionButton =
@@ -136,23 +135,6 @@ export default function ExercisePlayer({
         </h3>
         {exercise.wasSubstituted && (
           <p className="text-xs text-stone-500">Swapped from {exercise.originalName}</p>
-        )}
-        {exercise.setTargets ? (
-          <p className="mt-1 text-sm text-stone-400">
-            {exercise.setTargets.length} sets —{" "}
-            {exercise.setTargets
-              .map(
-                (s) =>
-                  `${s.reps || "–"}${s.weight ? ` @ ${s.weight}` : ""}${s.percent ? ` @ ${s.percent}%` : ""}`
-              )
-              .join(", ")}
-          </p>
-        ) : (
-          <p className="mt-1 text-sm text-stone-400">
-            {exercise.targetSets} sets × {exercise.targetReps}
-            {exercise.targetWeight ? ` @ ${exercise.targetWeight}` : ""}
-            {exercise.targetPercent ? ` @ ${exercise.targetPercent}%` : ""}
-          </p>
         )}
         {(exercise.maxWeight > 0 || exercise.bestMax > 0) && (
           <p className="mt-1 text-sm text-stone-300">
@@ -361,26 +343,6 @@ export default function ExercisePlayer({
                   All sets logged — nice work.
                 </p>
               )}
-          </div>
-
-          <div className="mt-4 border-t border-stone-800 pt-4">
-            <p className="flex items-center gap-1.5 text-sm font-medium text-stone-300">
-              <VideoIcon className="h-3.5 w-3.5" />
-              Upload a lift video
-            </p>
-            <VideoUploader workoutExerciseId={exercise.id} />
-            {exercise.video && (
-              <p className="mt-2 text-sm text-stone-400">
-                Video uploaded.{" "}
-                {exercise.video.coachFeedback ? (
-                  <span className="block text-cream">
-                    Coach feedback: {exercise.video.coachFeedback}
-                  </span>
-                ) : (
-                  "Waiting on coach feedback."
-                )}
-              </p>
-            )}
           </div>
         </div>
       )}

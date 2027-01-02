@@ -14,13 +14,14 @@ export async function createPost(formData: FormData) {
 
   const board = String(formData.get("board") || "");
   const body = String(formData.get("body") || "").trim();
+  const imageUrl = String(formData.get("imageUrl") || "").trim();
   if (!BOARDS.includes(board) || !body) return;
 
   // RLS blocks athletes posting to coach_only — this just surfaces that
   // clearly instead of a silent no-op.
   const { error } = await supabase
     .from("community_posts")
-    .insert({ author_id: user.id, board, body });
+    .insert({ author_id: user.id, board, body, image_url: imageUrl || null });
   if (error) throw new Error(error.message);
 
   revalidatePath("/dashboard/community");

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { MessageCircle, Trash2 } from "lucide-react";
 import { formatDate } from "@/lib/dates";
 import LatinCross from "../latin-cross";
@@ -27,6 +28,7 @@ export default function CommunityPost({
   authorName,
   authorRole,
   body,
+  imageUrl,
   createdAt,
   likeCount,
   likedByMe,
@@ -37,6 +39,7 @@ export default function CommunityPost({
   authorName: string;
   authorRole: string;
   body: string;
+  imageUrl: string | null;
   createdAt: string;
   likeCount: number;
   likedByMe: boolean;
@@ -81,6 +84,12 @@ export default function CommunityPost({
       </div>
 
       <p className="mt-3 whitespace-pre-wrap text-sm text-stone-200">{body}</p>
+
+      {imageUrl && (
+        <div className="relative mt-3 aspect-video w-full overflow-hidden rounded-lg border border-stone-800">
+          <Image src={imageUrl} alt="Attached photo" fill className="object-cover" />
+        </div>
+      )}
 
       <div className="mt-3 flex items-center gap-4">
         <form action={toggleLike}>

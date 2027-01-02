@@ -58,6 +58,7 @@ type PostRow = {
   id: string;
   author_id: string;
   body: string;
+  image_url: string | null;
   created_at: string;
   profiles: { full_name: string | null; role: string } | null;
 };
@@ -95,7 +96,7 @@ export default async function CommunityPage({
   const { data: posts, error: postsError } = await supabase
     .from("community_posts")
     .select(
-      "id, author_id, body, created_at, profiles!community_posts_author_id_fkey(full_name, role)"
+      "id, author_id, body, image_url, created_at, profiles!community_posts_author_id_fkey(full_name, role)"
     )
     .eq("board", board)
     .order("created_at", { ascending: false })
@@ -191,6 +192,7 @@ export default async function CommunityPage({
               authorName={post.profiles?.full_name ?? "Athlete"}
               authorRole={post.profiles?.role ?? "athlete"}
               body={post.body}
+              imageUrl={post.image_url}
               createdAt={post.created_at}
               likeCount={postLikes.length}
               likedByMe={postLikes.some((l) => l.user_id === user.id)}

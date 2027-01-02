@@ -4,7 +4,6 @@ import { Dumbbell, Pencil, Timer } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getToday } from "@/lib/today";
 import DeleteWorkoutButton from "../delete-workout-button";
-import LatinCross from "../latin-cross";
 
 const OPTIONS = [
   {
@@ -12,12 +11,6 @@ const OPTIONS = [
     icon: Dumbbell,
     label: "Workout",
     description: "Warmup and weights for an athlete or a whole program.",
-  },
-  {
-    href: "/dashboard/add/gospel",
-    icon: LatinCross,
-    label: "Daily Gospel",
-    description: "Post today's devotional.",
   },
   {
     href: "/dashboard/add/conditioning",

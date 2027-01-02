@@ -763,23 +763,3 @@ export async function repeatWorkout(formData: FormData) {
 
   redirect(`/dashboard/play/${newWorkoutId}`);
 }
-
-// Upserts by date so re-posting the same day's devotional just updates it,
-// rather than creating a duplicate.
-export async function upsertDevotional(formData: FormData) {
-  const supabase = await createClient();
-  const devotionalDate = String(formData.get("devotionalDate"));
-  const title = String(formData.get("title") || "").trim();
-  const body = String(formData.get("body") || "").trim();
-  if (!devotionalDate || !title || !body) return;
-
-  const { error } = await supabase
-    .from("devotionals")
-    .upsert(
-      { devotional_date: devotionalDate, title, body },
-      { onConflict: "devotional_date" }
-    );
-  if (error) throw new Error(error.message);
-
-  revalidatePath("/dashboard");
-}

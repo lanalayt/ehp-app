@@ -669,6 +669,19 @@ export async function updateWorkout(formData: FormData) {
       notes: condNotes || null,
     };
 
+    if (!blockId) {
+      // The client didn't think there was an existing block — double-check
+      // before inserting, so a stale/missing hidden field on the form can
+      // never create a duplicate block for a workout that already has one.
+      const { data: existing } = await supabase
+        .from("conditioning_blocks")
+        .select("id")
+        .eq("workout_id", workoutId)
+        .order("created_at", { ascending: true })
+        .limit(1);
+      blockId = existing?.[0]?.id ?? "";
+    }
+
     if (blockId) {
       await supabase.from("conditioning_blocks").update(blockFields).eq("id", blockId);
     } else {

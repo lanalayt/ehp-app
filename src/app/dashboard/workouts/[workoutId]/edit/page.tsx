@@ -102,11 +102,16 @@ export default async function EditWorkoutPage({
       }
     });
 
-  const { data: block } = await supabase
+  // .limit(1) instead of .maybeSingle() — a workout should only ever have
+  // one conditioning block, but .maybeSingle() errors (and the form silently
+  // shows nothing) if a duplicate ever sneaks in.
+  const { data: blockRows } = await supabase
     .from("conditioning_blocks")
     .select("id, name, format, time_cap_minutes, rounds, work_seconds, rest_seconds, notes")
     .eq("workout_id", workoutId)
-    .maybeSingle();
+    .order("created_at", { ascending: true })
+    .limit(1);
+  const block = blockRows?.[0] ?? null;
 
   let conditioning: EditConditioning | null = null;
   if (block) {

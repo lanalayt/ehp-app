@@ -165,11 +165,16 @@ export async function getWorkoutPlayerData(
         .order("created_at", { ascending: false })
     : { data: [] };
 
-  const { data: conditioningBlockRow } = await supabase
+  // .limit(1) instead of .maybeSingle() — a workout is only ever meant to
+  // have one conditioning block, but .maybeSingle() errors (and silently
+  // hides the block from the athlete) if a duplicate ever sneaks in.
+  const { data: conditioningBlockRows } = await supabase
     .from("conditioning_blocks")
     .select("id, name, format, time_cap_minutes, rounds, work_seconds, rest_seconds, notes")
     .eq("workout_id", workout.id)
-    .maybeSingle();
+    .order("created_at", { ascending: true })
+    .limit(1);
+  const conditioningBlockRow = conditioningBlockRows?.[0] ?? null;
 
   let conditioning: ConditioningData | null = null;
   if (conditioningBlockRow) {

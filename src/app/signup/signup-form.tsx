@@ -65,7 +65,7 @@ export default function SignupForm({ isCoach = false }: { isCoach?: boolean }) {
       return;
     }
 
-    router.push("/dashboard");
+    router.push("/dashboard/community");
     router.refresh();
   }
 

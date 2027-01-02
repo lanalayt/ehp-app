@@ -7,6 +7,13 @@ import "maplibre-gl/dist/maplibre-gl.css";
 // Free, no-API-key vector tiles (OpenFreeMap) — no account/signup needed.
 const STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
 
+// MapLibre's default worker bundling doesn't resolve under Turbopack ("Worker
+// failed to load"), which silently breaks all tile loading — the map style's
+// background paints but no streets ever appear. Self-hosting the worker file
+// (copied from node_modules/maplibre-gl/dist/) and pointing MapLibre at it
+// directly sidesteps the bundler entirely.
+maplibregl.setWorkerUrl("/maplibre-gl-worker.mjs");
+
 type LngLat = [number, number];
 
 // "live" follows the latest point as new ones come in (during a run).

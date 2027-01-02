@@ -35,14 +35,21 @@ function TrainLogo() {
   );
 }
 
-// A gold/cream duotone portrait of the coach — see public/coach-mark.png.
-function CoachMark() {
-  return <Image src="/coach-mark.png" alt="Coach" fill className="object-cover" />;
+// The Contend Daily logo — see public/contend-mark.png.
+function ContendLogo() {
+  return (
+    <Image
+      src="/contend-mark.png"
+      alt="Contend"
+      fill
+      className="object-contain p-2"
+    />
+  );
 }
 
 const BOARDS = [
+  { id: "coach_only", label: "Contend", icon: ContendLogo },
   { id: "everyone", label: "Everyone", icon: EHPMark },
-  { id: "coach_only", label: "Coach Only", icon: CoachMark },
   { id: "built", label: "Built", icon: BuiltLogo },
   { id: "train", label: "Train", icon: TrainLogo },
 ];

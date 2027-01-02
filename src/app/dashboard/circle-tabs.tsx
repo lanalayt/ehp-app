@@ -22,8 +22,8 @@ export default function CircleTabs({
   // that must always fit on a phone screen without horizontal scroll.
   fit?: boolean;
 }) {
-  const circleClass = fit ? "h-12 w-12" : size === "sm" ? "h-14 w-14" : "h-20 w-20";
-  const iconClass = fit ? "h-4 w-4" : size === "sm" ? "h-5 w-5" : "h-8 w-8";
+  const circleClass = fit ? "h-16 w-16" : size === "sm" ? "h-14 w-14" : "h-20 w-20";
+  const iconClass = fit ? "h-6 w-6" : size === "sm" ? "h-5 w-5" : "h-8 w-8";
 
   return (
     <div

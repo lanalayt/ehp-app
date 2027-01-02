@@ -42,7 +42,7 @@ function ContendLogo() {
       src="/contend-mark.png"
       alt="Contend"
       fill
-      className="object-contain p-2"
+      className="object-contain p-0.5"
     />
   );
 }

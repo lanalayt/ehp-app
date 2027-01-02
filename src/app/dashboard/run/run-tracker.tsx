@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Play, Square } from "lucide-react";
+import { Pause, Play, Square } from "lucide-react";
 import { saveRun } from "./actions";
 import { inputClass } from "../assign-to-select";
+import RunMap from "./run-map";
 
-type Status = "idle" | "running" | "stopped";
+type Status = "idle" | "running" | "paused" | "stopped";
 type Sample = { t: number; d: number };
 
 const MILE = 1;
@@ -32,13 +33,13 @@ function formatElapsed(totalSeconds: number) {
   return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
 }
 
-// "M:SS /mi" — average pace given a distance already covered.
+// "M:SS" — average pace given a distance already covered.
 function formatPace(seconds: number, miles: number) {
   if (!miles || miles <= 0) return null;
   const paceSeconds = seconds / miles;
   const m = Math.floor(paceSeconds / 60);
   const s = Math.round(paceSeconds % 60);
-  return `${m}:${String(s).padStart(2, "0")} /mi`;
+  return `${m}:${String(s).padStart(2, "0")}`;
 }
 
 // Fastest time to cover `targetMiles` anywhere in the run, via a sliding
@@ -82,17 +83,18 @@ export default function RunTracker() {
   const [gpsError, setGpsError] = useState<string | null>(null);
   const [manualDistance, setManualDistance] = useState("");
   const [startedAt, setStartedAt] = useState<string | null>(null);
+  const [route, setRoute] = useState<[number, number][]>([]);
   const [splits, setSplits] = useState<{
     mile: number | null;
     fiveK: number | null;
     tenK: number | null;
   }>({ mile: null, fiveK: null, tenK: null });
 
-  const startTimeMsRef = useRef<number | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const watchIdRef = useRef<number | null>(null);
   const lastPositionRef = useRef<GeolocationCoordinates | null>(null);
   const samplesRef = useRef<Sample[]>([]);
+  const elapsedAtPauseRef = useRef(0);
 
   useEffect(() => {
     return () => {
@@ -101,18 +103,8 @@ export default function RunTracker() {
     };
   }, []);
 
-  function start() {
-    const startMs = Date.now();
-    startTimeMsRef.current = startMs;
-    setStartedAt(new Date(startMs).toISOString());
-    setElapsed(0);
-    setDistanceMiles(trackGps ? 0 : null);
-    setGpsError(null);
+  function startWatch(startMs: number) {
     lastPositionRef.current = null;
-    samplesRef.current = [{ t: 0, d: 0 }];
-    setSplits({ mile: null, fiveK: null, tenK: null });
-    setStatus("running");
-
     intervalRef.current = setInterval(() => {
       setElapsed(Math.round((Date.now() - startMs) / 1000));
     }, 1000);
@@ -120,6 +112,7 @@ export default function RunTracker() {
     if (trackGps && "geolocation" in navigator) {
       watchIdRef.current = navigator.geolocation.watchPosition(
         (pos) => {
+          setRoute((r) => [...r, [pos.coords.longitude, pos.coords.latitude]]);
           const last = lastPositionRef.current;
           const t = (Date.now() - startMs) / 1000;
           if (last) {
@@ -137,12 +130,41 @@ export default function RunTracker() {
     }
   }
 
-  function stop() {
+  function start() {
+    const startMs = Date.now();
+    setStartedAt(new Date(startMs).toISOString());
+    setElapsed(0);
+    setDistanceMiles(trackGps ? 0 : null);
+    setGpsError(null);
+    setRoute([]);
+    samplesRef.current = [{ t: 0, d: 0 }];
+    setSplits({ mile: null, fiveK: null, tenK: null });
+    setStatus("running");
+    startWatch(startMs);
+  }
+
+  function pauseWatch() {
     if (intervalRef.current) clearInterval(intervalRef.current);
     if (watchIdRef.current !== null) {
       navigator.geolocation.clearWatch(watchIdRef.current);
       watchIdRef.current = null;
     }
+  }
+
+  function pause() {
+    pauseWatch();
+    elapsedAtPauseRef.current = elapsed;
+    setStatus("paused");
+  }
+
+  function resume() {
+    const startMs = Date.now() - elapsedAtPauseRef.current * 1000;
+    setStatus("running");
+    startWatch(startMs);
+  }
+
+  function finish() {
+    pauseWatch();
     setSplits({
       mile: bestSplitSeconds(samplesRef.current, MILE),
       fiveK: bestSplitSeconds(samplesRef.current, FIVE_K),
@@ -180,28 +202,73 @@ export default function RunTracker() {
     );
   }
 
-  if (status === "running") {
+  if (status === "running" || status === "paused") {
     const pace = distanceMiles ? formatPace(elapsed, distanceMiles) : null;
     return (
-      <div className="flex flex-col items-center gap-6 rounded-2xl border border-gold/40 bg-gold/5 p-8 text-center">
-        <p className="font-display text-6xl tracking-wide text-cream">{formatElapsed(elapsed)}</p>
+      <div className="flex flex-col gap-3">
         {trackGps && (
-          <p className="text-sm text-stone-400">
-            {gpsError
-              ? gpsError
-              : distanceMiles !== null
-                ? `${distanceMiles.toFixed(2)} mi${pace ? ` · ${pace} avg` : ""}`
-                : "Finding your location..."}
-          </p>
+          <div className="relative h-[55vh] min-h-72 w-full overflow-hidden rounded-2xl border border-stone-800">
+            <RunMap route={route} />
+            {gpsError && (
+              <p className="absolute left-3 top-3 rounded-md bg-black/80 px-3 py-1.5 text-xs text-red-400">
+                {gpsError}
+              </p>
+            )}
+          </div>
         )}
-        <button
-          type="button"
-          onClick={stop}
-          className="flex h-20 w-20 items-center justify-center rounded-full bg-gold text-black shadow-[0_0_25px_rgba(201,159,92,0.4)] transition hover:brightness-110"
-          aria-label="Stop run"
-        >
-          <Square className="h-7 w-7" fill="currentColor" />
-        </button>
+
+        <div className="rounded-2xl border border-stone-800 bg-stone-900 p-5">
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div>
+              <p className="font-display text-3xl tracking-wide text-cream">
+                {formatElapsed(elapsed)}
+              </p>
+              <p className="text-xs uppercase tracking-wide text-stone-500">Time</p>
+            </div>
+            <div>
+              <p className="font-display text-3xl tracking-wide text-cream">{pace ?? "–:–"}</p>
+              <p className="text-xs uppercase tracking-wide text-stone-500">Avg pace (/mi)</p>
+            </div>
+            <div>
+              <p className="font-display text-3xl tracking-wide text-cream">
+                {(distanceMiles ?? 0).toFixed(2)}
+              </p>
+              <p className="text-xs uppercase tracking-wide text-stone-500">Distance (mi)</p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex gap-2">
+            {status === "running" ? (
+              <button
+                type="button"
+                onClick={pause}
+                className="flex flex-1 items-center justify-center gap-2 rounded-full bg-gold px-6 py-3 text-sm font-semibold text-black transition hover:brightness-110"
+              >
+                <Pause className="h-4 w-4" fill="currentColor" />
+                Pause
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={resume}
+                  className="flex flex-1 items-center justify-center gap-2 rounded-full bg-gold px-6 py-3 text-sm font-semibold text-black transition hover:brightness-110"
+                >
+                  <Play className="h-4 w-4" fill="currentColor" />
+                  Resume
+                </button>
+                <button
+                  type="button"
+                  onClick={finish}
+                  className="flex flex-1 items-center justify-center gap-2 rounded-full border border-stone-700 px-6 py-3 text-sm font-semibold text-cream transition hover:border-gold hover:text-gold"
+                >
+                  <Square className="h-4 w-4" fill="currentColor" />
+                  Finish
+                </button>
+              </>
+            )}
+          </div>
+        </div>
       </div>
     );
   }
@@ -219,6 +286,11 @@ export default function RunTracker() {
       <input type="hidden" name="fastestMileSeconds" value={splits.mile ?? ""} />
       <input type="hidden" name="fastest5kSeconds" value={splits.fiveK ?? ""} />
       <input type="hidden" name="fastest10kSeconds" value={splits.tenK ?? ""} />
+      {route.length > 1 && (
+        <div className="h-48 w-full overflow-hidden rounded-xl border border-stone-800">
+          <RunMap route={route} />
+        </div>
+      )}
       <div>
         <p className="text-xs font-semibold uppercase tracking-wide text-gold">Time</p>
         <p className="font-display text-5xl tracking-wide text-cream">{formatElapsed(elapsed)}</p>
@@ -238,7 +310,7 @@ export default function RunTracker() {
           className={`${inputClass} w-full text-center`}
         />
       </div>
-      {avgPace && <p className="text-sm text-stone-400">Avg pace: {avgPace}</p>}
+      {avgPace && <p className="text-sm text-stone-400">Avg pace: {avgPace} /mi</p>}
       {(splits.mile || splits.fiveK || splits.tenK) && (
         <div className="flex gap-4 text-xs text-stone-400">
           {splits.mile && <span>Fastest mile: {formatElapsed(splits.mile)}</span>}

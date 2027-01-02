@@ -62,7 +62,11 @@ export default function ConditioningFields({
   );
 
   const format = FORMATS.find((f) => f.id === formatId) ?? FORMATS[0];
-  const formatValue = formatId === "custom" ? customFormat : format.label;
+  // Falls back to "Custom" rather than submitting an empty string if the
+  // name is left blank — an empty conditioningFormat makes the save logic
+  // think no conditioning was added at all (and deletes any existing block
+  // when editing).
+  const formatValue = formatId === "custom" ? customFormat.trim() || "Custom" : format.label;
 
   return (
     <>

@@ -33,9 +33,12 @@ function formatElapsed(totalSeconds: number) {
   return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
 }
 
-// "M:SS" — average pace given a distance already covered.
+// "M:SS" — average pace given a distance already covered. Requires a
+// minimum distance before computing — GPS jitter while basically
+// stationary can produce a non-zero-but-tiny distance that blows up into
+// a nonsense pace (e.g. "62593:07") when divided into.
 function formatPace(seconds: number, miles: number) {
-  if (!miles || miles <= 0) return null;
+  if (!miles || miles < 0.02) return null;
   const paceSeconds = seconds / miles;
   const m = Math.floor(paceSeconds / 60);
   const s = Math.round(paceSeconds % 60);
@@ -208,7 +211,13 @@ export default function RunTracker() {
       <div className="flex flex-col gap-3">
         {trackGps && (
           <div className="relative h-[55vh] min-h-72 w-full overflow-hidden rounded-2xl border border-stone-800">
-            <RunMap route={route} />
+            {route.length > 0 ? (
+              <RunMap route={route} />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center bg-stone-900">
+                <p className="text-sm text-stone-500">Finding your location...</p>
+              </div>
+            )}
             {gpsError && (
               <p className="absolute left-3 top-3 rounded-md bg-black/80 px-3 py-1.5 text-xs text-red-400">
                 {gpsError}
@@ -287,8 +296,13 @@ export default function RunTracker() {
       <input type="hidden" name="fastest5kSeconds" value={splits.fiveK ?? ""} />
       <input type="hidden" name="fastest10kSeconds" value={splits.tenK ?? ""} />
       {route.length > 1 && (
-        <div className="h-48 w-full overflow-hidden rounded-xl border border-stone-800">
-          <RunMap route={route} />
+        <div className="w-full">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gold">
+            Run Summary
+          </p>
+          <div className="h-64 w-full overflow-hidden rounded-xl border border-stone-800">
+            <RunMap route={route} mode="summary" />
+          </div>
         </div>
       )}
       <div>

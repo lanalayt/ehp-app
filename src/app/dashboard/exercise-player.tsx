@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, CirclePlay, Dumbbell, History, Repeat, Video as VideoIcon } from "lucide-react";
+import { Check, CirclePlay, History, Repeat, Video as VideoIcon } from "lucide-react";
 import { formatDate } from "@/lib/dates";
 import { roundToNearest } from "@/lib/one-rep-max";
 import { logSets } from "./actions";
@@ -127,54 +127,49 @@ export default function ExercisePlayer({
 
   return (
     <div>
-      <div className="flex items-start gap-3">
-        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-stone-700 bg-stone-900">
-          <Dumbbell className="h-6 w-6 text-stone-500" />
-        </div>
-        <div>
-          <h3 className="font-display text-3xl tracking-wide text-cream">
-            {exercise.displayLabel && (
-              <span className="mr-2 text-gold">{exercise.displayLabel}.</span>
+      <div>
+        <h3 className="font-display text-3xl tracking-wide text-cream">
+          {exercise.displayLabel && (
+            <span className="mr-2 text-gold">{exercise.displayLabel}.</span>
+          )}
+          {exercise.displayName}
+        </h3>
+        {exercise.wasSubstituted && (
+          <p className="text-xs text-stone-500">Swapped from {exercise.originalName}</p>
+        )}
+        {exercise.setTargets ? (
+          <p className="mt-1 text-sm text-stone-400">
+            {exercise.setTargets.length} sets —{" "}
+            {exercise.setTargets
+              .map(
+                (s) =>
+                  `${s.reps || "–"}${s.weight ? ` @ ${s.weight}` : ""}${s.percent ? ` @ ${s.percent}%` : ""}`
+              )
+              .join(", ")}
+          </p>
+        ) : (
+          <p className="mt-1 text-sm text-stone-400">
+            {exercise.targetSets} sets × {exercise.targetReps}
+            {exercise.targetWeight ? ` @ ${exercise.targetWeight}` : ""}
+            {exercise.targetPercent ? ` @ ${exercise.targetPercent}%` : ""}
+          </p>
+        )}
+        {(exercise.maxWeight > 0 || exercise.bestMax > 0) && (
+          <p className="mt-1 text-sm text-stone-300">
+            {exercise.maxWeight > 0 && (
+              <>
+                Max Weight: <span className="font-semibold text-gold">{Math.round(exercise.maxWeight)} lb</span>
+                {exercise.bestMax > 0 ? " · " : ""}
+              </>
             )}
-            {exercise.displayName}
-          </h3>
-          {exercise.wasSubstituted && (
-            <p className="text-xs text-stone-500">Swapped from {exercise.originalName}</p>
-          )}
-          {exercise.setTargets ? (
-            <p className="mt-1 text-sm text-stone-400">
-              {exercise.setTargets.length} sets —{" "}
-              {exercise.setTargets
-                .map(
-                  (s) =>
-                    `${s.reps || "–"}${s.weight ? ` @ ${s.weight}` : ""}${s.percent ? ` @ ${s.percent}%` : ""}`
-                )
-                .join(", ")}
-            </p>
-          ) : (
-            <p className="mt-1 text-sm text-stone-400">
-              {exercise.targetSets} sets × {exercise.targetReps}
-              {exercise.targetWeight ? ` @ ${exercise.targetWeight}` : ""}
-              {exercise.targetPercent ? ` @ ${exercise.targetPercent}%` : ""}
-            </p>
-          )}
-          {(exercise.maxWeight > 0 || exercise.bestMax > 0) && (
-            <p className="mt-1 text-sm text-stone-300">
-              {exercise.maxWeight > 0 && (
-                <>
-                  Max Weight: <span className="font-semibold text-gold">{Math.round(exercise.maxWeight)} lb</span>
-                  {exercise.bestMax > 0 ? " · " : ""}
-                </>
-              )}
-              {exercise.bestMax > 0 && (
-                <>
-                  Est. 1 Rep Max:{" "}
-                  <span className="font-semibold text-gold">{Math.round(exercise.bestMax)} lb</span>
-                </>
-              )}
-            </p>
-          )}
-        </div>
+            {exercise.bestMax > 0 && (
+              <>
+                Est. 1 Rep Max:{" "}
+                <span className="font-semibold text-gold">{Math.round(exercise.bestMax)} lb</span>
+              </>
+            )}
+          </p>
+        )}
       </div>
 
       <div className="mt-3 flex flex-wrap gap-2">

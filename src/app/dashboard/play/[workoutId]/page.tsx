@@ -95,15 +95,18 @@ export default async function PlayPage({
 
   return (
     <div className="flex flex-col gap-4 pb-20">
+      {/* Anchored near the top rather than vertically centered on the whole
+          viewport — centering made them drift over the active set's Log It
+          button on shorter exercises or once the athlete scrolled down. */}
       {prevHref && (
-        <div className="fixed inset-y-0 left-0 z-20 flex items-center pl-3 sm:pl-6">
+        <div className="fixed left-0 top-24 z-20 pl-3 sm:top-28 sm:pl-6">
           <Link href={prevHref} aria-label="Previous" className={arrowButton}>
             <ChevronLeft className="h-6 w-6 sm:h-7 sm:w-7" />
           </Link>
         </div>
       )}
       {nextHref && (
-        <div className="fixed inset-y-0 right-0 z-20 flex items-center pr-3 sm:pr-6">
+        <div className="fixed right-0 top-24 z-20 pr-3 sm:top-28 sm:pr-6">
           <Link href={nextHref} aria-label="Next" className={arrowButton}>
             <ChevronRight className="h-6 w-6 sm:h-7 sm:w-7" />
           </Link>
